@@ -19,6 +19,7 @@ venv/
 models/
 data/raw/
 data/processed/
+data/poc-kron1939/
 huggingface/
 .cache/
 
