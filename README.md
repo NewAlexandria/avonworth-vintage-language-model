@@ -12,6 +12,8 @@ The special collection itself is not in this repository yet. The method for that
 | --- | --- |
 | [`papers/`](papers/) | Downloaded reports, papers, and HTML snapshots, with a bibliography |
 | [`docs/avonworth-vintage-lm-method.md`](docs/avonworth-vintage-lm-method.md) | Method for producing a vintage model from the society collection |
+| [`docs/poc-kron1939-model-card.md`](docs/poc-kron1939-model-card.md) | Claim, sources, and limits for the Kron 1939 physics POC |
+| [`scripts/setup_kron1939_poc.sh`](scripts/setup_kron1939_poc.sh) | Setup script for the first from-scratch physics POC |
 | [`vendor/`](vendor/) | Git submodules for Talkie, data pipelines, evaluation, and sibling vintage-LM projects |
 
 Model weights and multi-terabyte corpora are not vendored. Hugging Face and dataset URLs are listed in [`papers/README.md`](papers/README.md).
@@ -45,6 +47,18 @@ git clone --recurse-submodules <this-repo-url>
 # or, after a plain clone:
 git submodule update --init --recursive
 ```
+
+## Kron 1939 physics POC
+
+The first local proof of concept trains a small model from scratch on two Gabriel Kron books dated 1938 and 1939. It does not start from a modern pretrained checkpoint. Setup writes gitignored outputs under `data/poc-kron1939/` and prints the Mac training command.
+
+```bash
+export PHYSICS_ROOT="/path/to/physics"
+bash scripts/setup_kron1939_poc.sh
+bash data/poc-kron1939/train_command.sh
+```
+
+See [`docs/poc-kron1939-model-card.md`](docs/poc-kron1939-model-card.md) for the cutoff, corpus limits, and rights notes.
 
 ## License notes
 
