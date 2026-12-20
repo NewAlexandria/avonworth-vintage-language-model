@@ -4,7 +4,7 @@ Research archive and method notes for building a vintage language model from the
 
 A vintage language model is trained only on text from before a chosen knowledge cutoff. This repository collects the public papers and Git repositories behind [talkie](https://talkie-lm.com/introducing-talkie), a 13B model trained on pre-1931 English text, and documents how the same constraints can be applied to a private historical-society library.
 
-The special collection itself is not in this repository yet.
+The special collection itself is not in this repository yet. The method for that later work is in [`docs/avonworth-vintage-lm-method.md`](docs/avonworth-vintage-lm-method.md).
 
 ## What is here
 
@@ -14,11 +14,29 @@ The special collection itself is not in this repository yet.
 | [`docs/avonworth-vintage-lm-method.md`](docs/avonworth-vintage-lm-method.md) | Method for producing a vintage model from the society collection |
 | [`vendor/`](vendor/) | Git submodules for Talkie, data pipelines, evaluation, and sibling vintage-LM projects |
 
-Model weights and multi-terabyte corpora are **not** vendored. Hugging Face and dataset URLs are listed in [`papers/README.md`](papers/README.md).
+Model weights and multi-terabyte corpora are not vendored. Hugging Face and dataset URLs are listed in [`papers/README.md`](papers/README.md).
 
 ## Talkie release status
 
-[talkie-lm/talkie](https://github.com/talkie-lm/talkie) is an inference library. Talkie has not published training code or the 260-billion-token pre-1931 corpus. Sibling projects under `vendor/` — especially `mr.chatterbox` and `gpt1900` — are the practical templates for a smaller historical-society model.
+[`vendor/talkie`](vendor/talkie) is an inference library. Talkie has not published training code or the 260-billion-token pre-1931 corpus. Sibling projects under `vendor/` — especially `mr.chatterbox` and `gpt1900` — are the practical templates for a smaller historical-society model.
+
+## Submodules
+
+Pinned to the default-branch commit at clone time on 2026-12-20:
+
+| Path | Upstream | Commit |
+| --- | --- | --- |
+| [`vendor/talkie`](vendor/talkie) | https://github.com/talkie-lm/talkie | `35317ba3a84861a84c84065bd73faf88ad19329c` |
+| [`vendor/common-pile`](vendor/common-pile) | https://github.com/r-three/common-pile | `9457f04a14cb2355ab00023420369d46ffd4a395` |
+| [`vendor/institutional-books-pipeline`](vendor/institutional-books-pipeline) | https://github.com/institutional/institutional-books-pipeline | `2e832edc18a8e74dae239a3042955a9e2432de6a` |
+| [`vendor/institutional-newspapers-pipeline`](vendor/institutional-newspapers-pipeline) | https://github.com/institutional/institutional-newspapers-pipeline | `ec0124cd7200966d46888e001140b55585a51ca1` |
+| [`vendor/human-eval`](vendor/human-eval) | https://github.com/openai/human-eval | `b9453e8f1865df0a0057a1383767caa400acfbcf` |
+| [`vendor/datatrove`](vendor/datatrove) | https://github.com/huggingface/datatrove | `441859a817523971db38ced2612b08f80b194d76` |
+| [`vendor/history-llms`](vendor/history-llms) | https://github.com/DGoettlich/history-llms | `fe9a2723929b8a199c6b58e65fb0327a19033404` |
+| [`vendor/mr.chatterbox`](vendor/mr.chatterbox) | https://github.com/tripv/mr.chatterbox | `54d4312d01cfd3cdd1d4262a84b67f37c6a82531` |
+| [`vendor/gpt1900`](vendor/gpt1900) | https://github.com/michaelhla/gpt1900 | `bb624a0980061c0384d96adac2930c64d4b9aff6` |
+
+`history-llms` is an information hub for Ranke-4B. Its training repositories were still marked forthcoming at clone time.
 
 ## Clone
 

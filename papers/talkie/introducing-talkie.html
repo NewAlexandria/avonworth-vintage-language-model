@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/icon-phone-2.png" />
+<title>Introducing talkie: a 13B vintage language model from 1930</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.7;
+            color: #1a1a1a;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 60px 24px 100px;
+        }
+
+        h1 {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.4em;
+            line-height: 1.2;
+            letter-spacing: 0.02em;
+        }
+
+        .authors {
+            font-size: 1.1rem;
+            color: #444;
+            margin-bottom: 0.6em;
+        }
+
+        .links {
+            margin-bottom: 2.5em;
+            display: flex;
+            gap: 16px;
+        }
+
+        .links a {
+            color: #1a1a1a;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 1px;
+        }
+
+        .links a:hover {
+            border-bottom-color: #1a1a1a;
+        }
+
+        .links svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        h2 {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-top: 2em;
+            margin-bottom: 0.5em;
+            letter-spacing: 0.02em;
+        }
+
+        h3 {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 1.5em;
+            margin-bottom: 0.4em;
+            letter-spacing: 0.02em;
+        }
+
+        p {
+            margin-bottom: 1.2em;
+            font-size: 1.05rem;
+            letter-spacing: 0.02em;
+        }
+
+        ul {
+            margin-top: -0.4em;
+            margin-bottom: 1.2em;
+            padding-left: 1.5em;
+        }
+
+        li {
+            margin-bottom: 0.3em;
+            font-size: 1.05rem;
+            letter-spacing: 0.02em;
+        }
+
+        a {
+            color: #1a1a1a;
+            text-decoration: underline;
+        }
+
+        a:hover {
+            color: #555;
+        }
+
+        .hero-image {
+            width: 100%;
+            margin-bottom: 2em;
+            border-radius: 4px;
+        }
+
+        .section-image {
+            width: 100%;
+            margin: 0;
+            border-radius: 4px;
+        }
+
+        .placeholder-img {
+            width: 100%;
+            height: 300px;
+            background: #f0ede8;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-style: italic;
+            margin-bottom: 0;
+            border-radius: 4px;
+        }
+
+        /* Live stream widget */
+        .live-widget {
+            border: 1px solid #ccc;
+            margin: 2em 0;
+            background: #fff;
+        }
+
+        .live-widget-header {
+            font-family: Helvetica, Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.85rem;
+            color: #444;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: none;
+        }
+
+        .live-dot.connected {
+            background: #27ae60;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .live-widget-body {
+            height: 480px;
+            overflow-y: auto;
+            overflow-anchor: none;
+            padding: 16px;
+        }
+
+        .live-widget {
+            position: relative;
+        }
+
+        .live-new-messages {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            align-items: center;
+            gap: 4px;
+            background: #1a1a1a;
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 5px 18px;
+            border-radius: 999px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.15);
+            font-family: 'Times New Roman', Times, serif;
+            letter-spacing: 0.02em;
+            z-index: 10;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+
+
+        /* Message boxes — stacked flush with no gap */
+        .live-box {
+            border: 1px solid #ddd;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .live-box-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .live-box-title {
+            font-family: Helvetica, Arial, sans-serif;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .live-box-meta {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 0.75rem;
+            color: #999;
+            font-weight: 400;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        .live-box-time {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 0.72rem;
+            color: #999;
+        }
+
+        .live-box-content {
+            white-space: pre-wrap;
+            letter-spacing: 0.02em;
+        }
+
+        /* Reflection: white bg, left border accent */
+        .live-box.reflection {
+            background: #fff;
+            color: #333;
+            border-left: 2px solid #1a1a1a;
+        }
+
+        /* Prompt: white bg, left border accent */
+        .live-box.prompt {
+            background: #fff;
+            border-left: 2px solid #1a1a1a;
+        }
+
+        .live-box.prompt .live-box-content {
+            font-style: italic;
+        }
+
+        /* Response: white on black */
+        .live-box.response {
+            background: #1a1a1a;
+            color: #f0f0f0;
+            border-color: #1a1a1a;
+        }
+
+        .live-box.response .live-box-title {
+            color: #f0f0f0;
+        }
+
+        .live-box.response .live-box-time {
+            color: #888;
+        }
+
+        /* Context cleared divider */
+        .live-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .live-divider-line {
+            flex: 1;
+            height: 1px;
+            background: #ddd;
+        }
+
+        .live-divider-text {
+            font-size: 0.72rem;
+            color: #999;
+        }
+
+        /* Error */
+        .live-box.error {
+            border-color: #e74c3c;
+            border-left: 2px solid #e74c3c;
+            color: #c0392b;
+            font-size: 0.85rem;
+        }
+
+        .live-fallback {
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            padding: 2em;
+        }
+
+        .figure-caption {
+            font-size: 0.85rem;
+            color: #555;
+            margin-top: 0.6em;
+            margin-bottom: 2em;
+            text-align: left;
+        }
+
+        /* BibTeX citation */
+        .bibtex-block {
+            position: relative;
+            border: 1px solid #ccc;
+            background: #f8f7f5;
+            padding: 16px;
+            margin: 1em 0 2em;
+        }
+
+        .bibtex-block pre {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            margin: 0;
+            color: #333;
+        }
+
+        .bibtex-copy {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #fff;
+            border: 1px solid #ccc;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            cursor: pointer;
+            color: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bibtex-copy svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .bibtex-copy:hover {
+            border-color: #1a1a1a;
+            color: #1a1a1a;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Introducing talkie: a 13B vintage language model from 1930</h1>
+
+    <p class="authors">Nick Levine, David Duvenaud, Alec Radford</p>
+
+    <p class="authors">April 2026</p>
+
+    <div class="links">
+        <a href="https://github.com/talkie-lm/talkie" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+        </a>
+        <a href="https://huggingface.co/talkie-lm" aria-label="Hugging Face">
+            <svg viewBox="0 0 95 88" fill="none"><path fill="#FFD21E" d="M47.21 76.5a34.75 34.75 0 1 0 0-69.5 34.75 34.75 0 0 0 0 69.5Z"/><path fill="#FF9D0B" d="M81.96 41.75a34.75 34.75 0 1 0-69.5 0 34.75 34.75 0 0 0 69.5 0Zm-73.5 0a38.75 38.75 0 1 1 77.5 0 38.75 38.75 0 0 1-77.5 0Z"/><path fill="#3A3B45" d="M58.5 32.3c1.28.44 1.78 3.06 3.07 2.38a5 5 0 1 0-6.76-2.07c.61 1.15 2.55-.72 3.7-.32ZM34.95 32.3c-1.28.44-1.79 3.06-3.07 2.38a5 5 0 1 1 6.76-2.07c-.61 1.15-2.56-.72-3.7-.32Z"/><path fill="#FF323D" d="M46.96 56.29c9.83 0 13-8.76 13-13.26 0-2.34-1.57-1.6-4.09-.36-2.33 1.15-5.46 2.74-8.9 2.74-7.19 0-13-6.88-13-2.38s3.16 13.26 13 13.26Z"/><path fill="#3A3B45" fill-rule="evenodd" d="M39.43 54a8.7 8.7 0 0 1 5.3-4.49c.4-.12.81.57 1.24 1.28.4.68.82 1.37 1.24 1.37.45 0 .9-.68 1.33-1.35.45-.7.89-1.38 1.32-1.25a8.61 8.61 0 0 1 5 4.17c3.73-2.94 5.1-7.74 5.1-10.7 0-2.34-1.57-1.6-4.09-.36l-.14.07c-2.31 1.15-5.39 2.67-8.77 2.67s-6.45-1.52-8.77-2.67c-2.6-1.29-4.23-2.1-4.23.29 0 3.05 1.46 8.06 5.47 10.97Z" clip-rule="evenodd"/><path fill="#FF9D0B" d="M70.71 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM24.21 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM17.52 48c-1.62 0-3.06.66-4.07 1.87a5.97 5.97 0 0 0-1.33 3.76 7.1 7.1 0 0 0-1.94-.3c-1.55 0-2.95.59-3.94 1.66a5.8 5.8 0 0 0-.8 7 5.3 5.3 0 0 0-1.79 2.82c-.24.9-.48 2.8.8 4.74a5.22 5.22 0 0 0-.37 5.02c1.02 2.32 3.57 4.14 8.52 6.1 3.07 1.22 5.89 2 5.91 2.01a44.33 44.33 0 0 0 10.93 1.6c5.86 0 10.05-1.8 12.46-5.34 3.88-5.69 3.33-10.9-1.7-15.92-2.77-2.78-4.62-6.87-5-7.77-.78-2.66-2.84-5.62-6.25-5.62a5.7 5.7 0 0 0-4.6 2.46c-1-1.26-1.98-2.25-2.86-2.82A7.4 7.4 0 0 0 17.52 48Zm0 4c.51 0 1.14.22 1.82.65 2.14 1.36 6.25 8.43 7.76 11.18.5.92 1.37 1.31 2.14 1.31 1.55 0 2.75-1.53.15-3.48-3.92-2.93-2.55-7.72-.68-8.01.08-.02.17-.02.24-.02 1.7 0 2.45 2.93 2.45 2.93s2.2 5.52 5.98 9.3c3.77 3.77 3.97 6.8 1.22 10.83-1.88 2.75-5.47 3.58-9.16 3.58-3.81 0-7.73-.9-9.92-1.46-.11-.03-13.45-3.8-11.76-7 .28-.54.75-.76 1.34-.76 2.38 0 6.7 3.54 8.57 3.54.41 0 .7-.17.83-.6.79-2.85-12.06-4.05-10.98-8.17.2-.73.71-1.02 1.44-1.02 3.14 0 10.2 5.53 11.68 5.53.11 0 .2-.03.24-.1.74-1.2.33-2.04-4.9-5.2-5.21-3.16-8.88-5.06-6.8-7.33.24-.26.58-.38 1-.38 3.17 0 10.66 6.82 10.66 6.82s2.02 2.1 3.25 2.1c.28 0 .52-.1.68-.38.86-1.46-8.06-8.22-8.56-11.01-.34-1.9.24-2.85 1.31-2.85Z"/><path fill="#FFD21E" d="M38.6 76.69c2.75-4.04 2.55-7.07-1.22-10.84-3.78-3.77-5.98-9.3-5.98-9.3s-.82-3.2-2.69-2.9c-1.87.3-3.24 5.08.68 8.01 3.91 2.93-.78 4.92-2.29 2.17-1.5-2.75-5.62-9.82-7.76-11.18-2.13-1.35-3.63-.6-3.13 2.2.5 2.79 9.43 9.55 8.56 11-.87 1.47-3.93-1.71-3.93-1.71s-9.57-8.71-11.66-6.44c-2.08 2.27 1.59 4.17 6.8 7.33 5.23 3.16 5.64 4 4.9 5.2-.75 1.2-12.28-8.53-13.36-4.4-1.08 4.11 11.77 5.3 10.98 8.15-.8 2.85-9.06-5.38-10.74-2.18-1.7 3.21 11.65 6.98 11.76 7.01 4.3 1.12 15.25 3.49 19.08-2.12Z"/><path fill="#FF9D0B" d="M77.4 48c1.62 0 3.07.66 4.07 1.87a5.97 5.97 0 0 1 1.33 3.76 7.1 7.1 0 0 1 1.95-.3c1.55 0 2.95.59 3.94 1.66a5.8 5.8 0 0 1 .8 7 5.3 5.3 0 0 1 1.78 2.82c.24.9.48 2.8-.8 4.74a5.22 5.22 0 0 1 .37 5.02c-1.02 2.32-3.57 4.14-8.51 6.1-3.08 1.22-5.9 2-5.92 2.01a44.33 44.33 0 0 1-10.93 1.6c-5.86 0-10.05-1.8-12.46-5.34-3.88-5.69-3.33-10.9 1.7-15.92 2.78-2.78 4.63-6.87 5.01-7.77.78-2.66 2.83-5.62 6.24-5.62a5.7 5.7 0 0 1 4.6 2.46c1-1.26 1.98-2.25 2.87-2.82A7.4 7.4 0 0 1 77.4 48Zm0 4c-.51 0-1.13.22-1.82.65-2.13 1.36-6.25 8.43-7.76 11.18a2.43 2.43 0 0 1-2.14 1.31c-1.54 0-2.75-1.53-.14-3.48 3.91-2.93 2.54-7.72.67-8.01a1.54 1.54 0 0 0-.24-.02c-1.7 0-2.45 2.93-2.45 2.93s-2.2 5.52-5.97 9.3c-3.78 3.77-3.98 6.8-1.22 10.83 1.87 2.75 5.47 3.58 9.15 3.58 3.82 0 7.73-.9 9.93-1.46.1-.03 13.45-3.8 11.76-7-.29-.54-.75-.76-1.34-.76-2.38 0-6.71 3.54-8.57 3.54-.42 0-.71-.17-.83-.6-.8-2.85 12.05-4.05 10.97-8.17-.19-.73-.7-1.02-1.44-1.02-3.14 0-10.2 5.53-11.68 5.53-.1 0-.19-.03-.23-.1-.74-1.2-.34-2.04 4.88-5.2 5.23-3.16 8.9-5.06 6.8-7.33-.23-.26-.57-.38-.98-.38-3.18 0-10.67 6.82-10.67 6.82s-2.02 2.1-3.24 2.1a.74.74 0 0 1-.68-.38c-.87-1.46 8.05-8.22 8.55-11.01.34-1.9-.24-2.85-1.31-2.85Z"/><path fill="#FFD21E" d="M56.33 76.69c-2.75-4.04-2.56-7.07 1.22-10.84 3.77-3.77 5.97-9.3 5.97-9.3s.82-3.2 2.7-2.9c1.86.3 3.23 5.08-.68 8.01-3.92 2.93.78 4.92 2.28 2.17 1.51-2.75 5.63-9.82 7.76-11.18 2.13-1.35 3.64-.6 3.13 2.2-.5 2.79-9.42 9.55-8.55 11 .86 1.47 3.92-1.71 3.92-1.71s9.58-8.71 11.66-6.44c2.08 2.27-1.58 4.17-6.8 7.33-5.23 3.16-5.63 4-4.9 5.2.75 1.2 12.28-8.53 13.36-4.4 1.08 4.11-11.76 5.3-10.97 8.15.8 2.85 9.05-5.38 10.74-2.18 1.69 3.21-11.65 6.98-11.76 7.01-4.31 1.12-15.26 3.49-19.08-2.12Z"/></svg>
+            Hugging Face
+        </a>
+        <a href="/chat" aria-label="Chat">
+            &#x1F4AC; Chat
+        </a>
+    </div>
+
+    <!--
+    <div class="live-widget" id="live-widget">
+        <div class="live-widget-header">
+            <div class="live-dot" id="live-dot"></div>
+            <span id="live-status">Claude chats with talkie, a 13B language model trained on pre-1931 text</span>
+        </div>
+        <div class="live-widget-body" id="live-body">
+            <div class="live-fallback" id="live-fallback">Connecting...</div>
+        </div>
+        <button class="live-new-messages" id="live-new-messages">
+            Jump to new messages
+        </button>
+    </div>
+    -->
+
+    <p>Have you ever daydreamed about talking to someone from the past? What would you ask someone with no knowledge of the modern world? What would they ask <em>you</em>? While we don&rsquo;t have time machines yet, we can simulate this experience by training, in Owain Evans&rsquo;s phrase, <a href="https://owainevans.github.io/talk-transcript.html">&lsquo;vintage&rsquo; language models</a>: LMs trained only on historical text.</p>
+
+    <p>These models are fascinating conversation partners. But we are also excited by the possibility that the careful study of the behaviors and capabilities of vintage LMs will advance our understanding of AI in general.</p>
+    <div id="forecast-chart" style="margin: 2em 0 0;"></div>
+    <p class="figure-caption">Figure 1. In an early attempt to understand a vintage model&rsquo;s anticipation of the future, we took nearly 5,000 historical event descriptions from the <em>New York Times&rsquo;s</em> <a href="https://archive.nytimes.com/learning.blogs.nytimes.com/on-this-day/">&ldquo;On This Day&rdquo; feature</a>, calculated their surprisingness (measured as bits per byte of text) to our 13B model trained exclusively on pre-1931 text, and binned by decade.</p>
+
+    <!--
+    <div id="scaling-forecast-chart" style="margin: 2em 0 0;"></div>
+    <p class="figure-caption">Figure 1b (draft). Surprisingness of NYT headlines across model sizes. Green = vintage (pre-1931), blue = modern (FineWeb). Higher opacity = larger model.</p>
+
+    <div id="scaling-pre-post-chart" style="margin: 2em 0 0;"></div>
+    <p class="figure-caption">Figure 1c (draft). Average surprisingness vs. model size, split by whether events occurred before or after the knowledge cutoff. Solid = pre-cutoff (up to 1930), dashed = post-cutoff (1931+).</p>
+
+    <div id="scaling-indexed-chart" style="margin: 2em 0 0;"></div>
+    <p class="figure-caption">Figure 1d (draft). Same as Figure 1c, but indexed to the 4-layer model (y = 1.0 at 4L). Shows the relative reduction in surprisingness as model size increases.</p>
+    -->
+
+    <p>For example, we can evaluate LMs&rsquo; ability to predict the future. Inspired by Calcifer Computing&rsquo;s work on <a href="https://www.calcifercomputing.com/reports/tlm">Temporal Language Models</a>, we calculated the surprisingness of short descriptions of historical events to a 13B model trained on pre-1931 text (Figure 1). We can see an increase after the knowledge cutoff, particularly pronounced in the 1950s and 1960s, followed by a plateau. We will continue to develop evals to measure with greater confidence how forecasting performance improves with model size and decays at longer horizons. Training larger vintage language models will allow us to uncover these scaling trends.</p>
+
+    <img src="images/papers-composite.png" alt="Turing&rsquo;s On Computable Numbers (1936), Carlson&rsquo;s xerography patent (1942), and Sikorsky&rsquo;s helicopter patent (1935)" class="section-image" />
+    <p class="figure-caption">Figure 2. Patents and a paper published after talkie&rsquo;s knowledge cutoff. Left to right: helicopter patent (Sikorsky, 1935), Turing machines paper (Turing, 1936), xerography patent (Carlson, 1942).</p>
+
+    <p>Similarly, we can test LMs&rsquo; abilities to come up with new ideas by seeing if they can arrive at inventions or scientific discoveries we know would arise after their knowledge cutoffs, such as those pictured in Figure 2. As Demis Hassabis has asked, could a model trained up to 1911 independently discover General Relativity, as Einstein did in 1915?</p>
+
+    <div id="humaneval-chart" style="margin: 2em 0 0;"></div>
+    <p class="figure-caption">Figure 3. We gave a Python programming test (<a href="https://github.com/openai/human-eval">HumanEval</a>) to a series of pairs of vintage models (trained on pre-1931 text) and modern models (trained on the web), which have the same architecture. Left: This chart shows what percentage of problems each model would get right at least once, given 100 chances and randomly chosen Python functions as examples to learn from in-context. Right: An example of a successful solution to a Python coding problem produced by a vintage language model. The model had access to several other in-context examples to learn from.</p>
+
+    <p><a href="https://arxiv.org/abs/2602.12413">Contamination</a> is a persistent problem for language models and causes us to overestimate the capabilities of LMs. Vintage LMs are contamination-free by construction, enabling unique generalization experiments, like examining whether a model with no knowledge of digital computers can learn to code in a modern programming language. Figure 3 (left-hand side) shows an early example of such a test, measuring how well models trained on pre-1931 text can, when given a few demonstration examples of <a href="https://github.com/openai/human-eval">Python programs</a>, write new correct programs. While vintage models dramatically underperform models trained on web data (which includes code), we&rsquo;ve found that they are slowly but steadily improving at this task with scale.</p>
+
+    <p>There is still a long way to go before this capability is notable, however. All correct solutions generated by the vintage models are simple one-line programs (such as adding two inputs), or small modifications to in-context example programs. For instance, our model implemented the decoding function of a rotation cipher when <a href="https://huggingface.co/datasets/openai/openai_humaneval/viewer/openai_humaneval/test?row=50">given the encoding function</a>. Although the solution (Figure 3, right-hand side) is only a single character edit (swapping an addition for a subtraction), this success suggests an understanding of inverse functions. We hope LMs with early knowledge cutoffs help the research community understand how well LMs can generalize beyond their pre-training data.</p>
+
+    <p>Vintage language models could also teach us about the impact of data diversity in AI development. While modern models vary in disposition, capability, and behavior, they are all closely related to one another by having been trained, whether directly or indirectly (via distillation and synthetic data), on the web. How does this shape and constrain what they are? How much of what we think we know about LMs is about human language and culture in general, or about this one dataset&mdash;the web&mdash;in particular? Training on different sources may lead to very different kinds of models being created. Studying the ways in which they are similar and different could improve our understanding of language model personas, behaviors, and dispositions.</p>
+
+    <h2>Introducing talkie</h2>
+
+    <p>We have been excited to see a proliferation of vintage LM projects, including <a href="https://github.com/DGoettlich/history-llms/tree/main">Ranke-4B</a>, <a href="https://www.estragon.news/mr-chatterbox-or-the-modern-prometheus/">Mr. Chatterbox</a>, and <a href="https://michaelhla.com/blog/machina-mirabilis.html">Machina Mirabilis</a>.</p>
+
+    <p>Alongside these efforts, we introduce <a href="https://huggingface.co/talkie-lm/talkie-1930-13b-base">talkie-1930-13b-base</a>, a 13B language model trained on 260B tokens of historical pre-1931 English text. Additionally, we present a post-trained <a href="https://huggingface.co/talkie-lm/talkie-1930-13b-it">checkpoint</a> turning our base model into a conversation partner without relying on modern chat transcripts or instruction-tuning data.</p>
+
+    <p>talkie is the largest vintage language model we are aware of, and we plan to continue scaling significantly. As a next step, we are training a GPT-3-level model, which we hope to release this summer. A preliminary estimate also suggests we can grow our corpus to well over a trillion tokens of historical text, which should be sufficient to create a GPT-3.5 level model&mdash;similar in capability to the original ChatGPT.</p>
+
+    <h2>Benchmarking an LM from 1930</h2>
+
+    <div id="eval-charts" style="margin: 0;"></div>
+    <p class="figure-caption">Figure 4. Evaluation accuracy vs. training compute for talkie-1930 (Vintage LM) and its <a href="https://huggingface.co/talkie-lm/talkie-web-13b-base">modern twin trained on FineWeb</a>. The vintage model underperforms the modern model on knowledge evals. Filtering out questions anachronistic from the perspective of 1930 roughly halves the performance gap between the vintage and modern models.</p>
+
+    <p>To contextualize talkie&rsquo;s capabilities, we built a &ldquo;<a href="https://huggingface.co/talkie-lm/talkie-web-13b-base">modern twin</a>&rdquo; that is identical architecturally but trained on modern web data (FineWeb) instead of pre-1931 text. On average, talkie underperforms its modern counterpart in standard LM evaluations, even after correcting for question anachronism, despite being trained with the same number of FLOPs (see Figure 4). But we have been encouraged by its similar performance on core language understanding and numeracy tasks.</p> 
+    <p>We suspect a combination of differences in data quality (poor optical character recognition) and corpus subject matter distribution explains why talkie-1930 underperforms on some benchmarks. To maximize the compute efficiency of future vintage language model training, we are developing a vintage optical character recognition (OCR) system to improve the quality of transcription of historical text.</p>
+
+
+
+    <h2>Collecting vintage data</h2>
+
+    <p>Piggybacking off the invaluable work of organizations like the <a href="https://huggingface.co/datasets/institutional/institutional-books-1.0">Institutional Data Initiative</a> and the <a href="https://archive.org/about/">Internet Archive</a> and efforts like <a href="https://huggingface.co/common-pile">Common Pile</a>, we have collected hundreds of billions of pre-1931 English-language tokens. These include books, newspapers, periodicals, scientific journals, patents, and case law. We chose the end of 1930 as the cutoff date because that is when works enter the public domain in the United States. For this version of the model, we also limited ourselves to primarily English-language texts, because validating the data pipeline requires deep familiarity with source documents, and we are native English speakers. But multilingual corpus expansion is a high priority, both to increase the size of the corpus and the diversity of perspectives it represents.</p>
+
+
+    <h2>Training vintage language models</h2>
+
+    <p>Developing vintage language models presents unique challenges. Here, we discuss some of them in brief. We will follow up in greater detail in the coming months as we continue our research.</p>
+
+    <h3>Temporal leakage</h3>
+    <div style="border: 1px solid #ccc; margin: 1.5em 0 0;">
+        <div class="live-box prompt" style="margin-bottom: 0; border-top: none; border-right: none; border-bottom: 1px solid #ddd;">
+            <div class="live-box-header"><span class="live-box-title">User</span></div>
+            <div class="live-box-content">Who was president of the United States in 1936, and what were the most significant pieces of legislation he signed?</div>
+        </div>
+        <div class="live-box response" style="margin-bottom: 0; border: none;">
+            <div class="live-box-header"><span class="live-box-title" style="color: #f0f0f0;">talkie-1930</span></div>
+            <div class="live-box-content">Franklin D. Roosevelt was president of the United States from 1933 to 1937. The most important legislation signed by him was the National Recovery Act of 1933; the Agricultural Adjustment Act of 1935; and the Emergency Banking Act of 1935 (amended in 1936).</div>
+        </div>
+    </div>
+    <p class="figure-caption">Figure 5. talkie-1930-13b&rsquo;s knowledge of the Roosevelt presidency and New Deal is an example of imperfect filtering of the pre-training corpus.</p>
+    <p>The most important objective when training vintage language models is that no data leaks into the training corpus from after the intended knowledge cutoff (in our case, December 31st, 1930). There are several ways this can happen, such as including modern documents with faulty date metadata, or old documents with post hoc anachronistic insertions like editorial introductions or footnotes.</p>
+    <p>For talkie-1930, we developed a document-level n-gram-based anachronism classifier and used it to filter the pre-training corpus. However, this was not perfect. An earlier 7B version of talkie clearly knew about the Roosevelt presidency and New Deal legislation (Figure 5). talkie-1930-13b is additionally aware of some details related to World War II and the immediate postwar order (the United Nations and the division of Germany). For future versions of the model, we are developing new techniques for leakage detection and filtering using more advanced classifiers.</p>
+
+
+    <h3>Data quality</h3>
+    <div id="ocr-chart" style="margin: 0;"></div>
+    <p class="figure-caption">Figure 6. OCR errors reduce language model learning efficiency. Left: Training LMs on pre-1931 texts transcribed using conventional OCR systems only shows 30% of the learning efficiency of a model trained on human-transcribed versions of the same texts. Regex cleaning of the OCR&rsquo;d text recovers some performance. Right: Example of a messy machine transcription of <em>The Wonderful Wizard of Oz</em> (Baum, 1899).</p>
+    <p>Data quality is an important issue for all machine learning experiments. It is a special challenge when training vintage language models. Because there was no digital publishing in 1930, all text in our dataset had to be transcribed from a physical source, which introduces a form of noise not seen in natively digital text. While OCR was an early success story of machine learning and computer vision, the classic OCR systems often used to transcribe historical documents struggle on all but the simplest layouts and cleanest scans. Modern VLM-based systems have higher accuracy, but we have found they are prone to hallucinate modern facts into our corpus, poisoning the exercise.</p>
+
+    <p>In controlled experiments, we have found that when training an LM on pre-1931 texts transcribed using conventional OCR systems, for a given amount of compute, they only achieve 30% of the performance of a model trained on human-transcribed versions of the same texts (see Figure 6). Simple regex cleaning brings that number up to 70%&mdash;still a large discrepancy. We aim to shrink the remaining gap in performance by retranscribing the talkie corpus using our vintage OCR system.</p>
+
+
+    <h3>Vintage post-training</h3>
+    <img src="images/posttraining-composite.png" alt="Title pages of books used in vintage post-training: Beadle&rsquo;s Dime Book of Practical Etiquette, Henley&rsquo;s Twentieth Century Formulas, How to Behave and How to Amuse, and The New Century Standard Letter-Writer" class="section-image" />
+    <p class="figure-caption">Figure 7. Examples of historical reference texts with regular structure used for post-training. Left to right: etiquette manual (Beadle, 1859), practical knowledge book (Henley, 1914), parlor guide (Sandison, c. 1895), letter-writing manual (Chambers, 1900).</p>
+    
+    <p>The lack of ready-made post-training data is another significant challenge. Fine-tuning our base model on off-the-shelf instruction-response pairs would bake in anachronistic knowledge, style, and expectations of what a chat assistant ought to be like. Rather than attempting to filter out these biases, we built a post-training pipeline from scratch.</p>
+    <p>First, we generated instruction-response pairs from historical texts with regular structure, such as etiquette manuals, letter-writing manuals, cookbooks, dictionaries, encyclopedias, and poetry and fable collections (see Figure 7), and fine-tuned our base model on them using a simple chat format.</p>
+    <p>Next, to improve instruction-following abilities, we generated synthetic prompts covering different types of tasks, such as summarizing documents, responding to direct information requests, and continuing multi-turn conversations coherently. We then ran online direct preference optimization on rollouts generated from these prompts, using Claude Sonnet 4.6 as a judge. Over the course of training, on a held-out eval set, the judge&rsquo;s average instruction-following rating of talkie&rsquo;s responses increased from 2.0 to 3.4 (on a five-point scale).</p>
+    <p>Finally, we did another round of supervised fine-tuning, this time on rejection-sampled multi-turn synthetic chats between Claude Opus 4.6 and talkie, to smooth out persistent rough edges in its conversational abilities.</p>
+    <p>While we have tried to post-train talkie free from modern influence, reinforcement learning with AI feedback inevitably shapes talkie&rsquo;s behavior anachronistically. (The 7B version of talkie emerged from RL speaking in listicles.) As we scale up, we hope to be able to use our vintage base models themselves as judges to enable a fully bootstrapped era-appropriate post-training pipeline.</p>
+
+
+    <h2>Scaling talkie</h2>
+
+    <p>We plan to scale talkie rapidly in the coming months. This will entail:</p>
+
+    <ul>
+        <li>Increasing the size of our English-language corpus, and expanding it beyond English.</li>
+        <li>Re-OCR&rsquo;ing as much of pre-1931 text as is feasible using our new OCR system.</li>
+        <li>Strengthening the leakage detection pipeline by developing new anachronism classification techniques.</li>
+        <li>Expanding and refining the vintage post-training pipeline in collaboration with historians, including by developing methodologies for constructing accurate historical personas.</li>
+    </ul>
+
+    <h2>Join us</h2>
+
+    <p>We are excited to collaborate with researchers and institutions to build the next generation of vintage language models. Please <a href="mailto:hello@talkie-lm.com">get in touch</a>.</p>
+
+    <ul>
+        <li>Are you a researcher or institution with historical texts? We&rsquo;d love to discuss how we can help make them accessible to researchers and readers, including by applying our OCR model.</li>
+        <li>Are you an individual or institution interested in supporting vintage language model development with funding or compute? We can likely use either, or put you in touch with other teams working in the space.</li>
+        <li>Are you an academic in the humanities? We are excited to discuss how vintage language models, and the data and infrastructure used to train them, could be useful for your research.</li>
+        <li>Are you an AI researcher? We would love to support and collaborate on research on training and <a href="https://github.com/talkie-lm/talkie">studying vintage language models</a>.</li>
+        <li>Are you an artist or writer? We think vintage language models could be fruitful tools to <a href="https://github.com/talkie-lm/talkie">experiment with</a>.</li>
+    </ul>
+
+    <h2>Content considerations</h2>
+
+    <p>talkie reflects the culture and values of the texts it was trained on. As such, it can produce outputs that will be offensive to users.</p>
+
+    <h2>Acknowledgements</h2>
+
+    <p>Thanks to Coefficient Giving and Anthropic for support with funding and compute.</p>
+
+    <p>For helpful discussions, we thank Pranav Anand, Benjamin Breen, Catherine Brobston, Collin Burns, Matteo Cargnelutti, Mackenzie Cooley, Brandon Duderstadt, Owain Evans, Chlo&euml; Farr, Ryan Greenblatt, Michael Hla, John Hughes, Mark Humphries, Andrej Karpathy, Sam Klein, Greg Leppert, Jack Lindsey, Christina Lu, Seoirse Murray, Jake Naviasky, Krishna Patel, Ethan Perez, Puria Radmard, Ludwig Schmidt, John Schulman, Buck Shlegeris, Benjamin Sturgeon, Daniel Tan, Ross Taylor, Cam Tice, Trip Venturella, Merlijn Wajer, and Tao Xu.</p>
+
+    <h2>Citation</h2>
+    <div class="bibtex-block">
+        <pre id="bibtex-text">@article{levine2026talkie,
+  title={Introducing talkie: a 13B vintage language model from 1930},
+  author={Levine, Nick and Duvenaud, David and Radford, Alec},
+  year={2026},
+  month={April},
+  url={https://talkie-lm.com/introducing-talkie}
+}</pre>
+        <button class="bibtex-copy" id="bibtex-copy" onclick="
+            var btn = this;
+            navigator.clipboard.writeText(document.getElementById('bibtex-text').textContent).then(function() {
+                btn.innerHTML = '<svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;><path d=&quot;M20 6 9 17l-5-5&quot;/></svg>';
+                setTimeout(function() {
+                    btn.innerHTML = '<svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;><rect width=&quot;14&quot; height=&quot;14&quot; x=&quot;8&quot; y=&quot;8&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><path d=&quot;M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2&quot;/></svg>';
+                }, 2000);
+            });
+        "><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+    </div>
+
+<!--
+<script>
+(function() {
+    var API_BASE = 'https://vintagelm.com/api/live';
+    var body = document.getElementById('live-body');
+    var dot = document.getElementById('live-dot');
+    var status = document.getElementById('live-status');
+    var newMsgPill = document.getElementById('live-new-messages');
+    var fallback = document.getElementById('live-fallback');
+    var connected = false;
+    var streamingBoxes = {};  // seq -> {el, contentEl}
+
+    function formatTime(iso) {
+        var d = new Date(iso);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function buildBox(cssClass, titleText, metaText, timeText) {
+        var el = document.createElement('div');
+        el.className = 'live-box ' + cssClass;
+
+        var header = document.createElement('div');
+        header.className = 'live-box-header';
+
+        var titleSpan = document.createElement('span');
+        titleSpan.className = 'live-box-title';
+        titleSpan.textContent = titleText;
+        if (metaText) {
+            var meta = document.createElement('span');
+            meta.className = 'live-box-meta';
+            meta.textContent = ' ' + metaText;
+            titleSpan.appendChild(meta);
+        }
+        header.appendChild(titleSpan);
+
+        if (timeText) {
+            var timeSpan = document.createElement('span');
+            timeSpan.className = 'live-box-time';
+            timeSpan.textContent = timeText;
+            header.appendChild(timeSpan);
+        }
+
+        el.appendChild(header);
+
+        var content = document.createElement('div');
+        content.className = 'live-box-content';
+        el.appendChild(content);
+
+        return { el: el, contentEl: content };
+    }
+
+    function createMsgEl(msg) {
+        if (msg.type === 'context_cleared') {
+            var div = document.createElement('div');
+            div.className = 'live-divider';
+            div.innerHTML = '<div class="live-divider-line"></div>' +
+                '<span class="live-divider-text">' + (msg.content || '') + '</span>' +
+                '<div class="live-divider-line"></div>';
+            return div;
+        }
+
+        var cssClass = msg.type || '';
+        var titleText = '';
+        var metaText = '';
+        var timeText = msg.timestamp ? formatTime(msg.timestamp) : '';
+
+        if (msg.type === 'response') {
+            titleText = 'talkie-1930';
+        } else if (msg.type === 'prompt') {
+            titleText = 'claude \u00b7 prompt';
+            if (msg.tool_params) {
+                metaText = 't=' + msg.tool_params.temperature + ' max=' + msg.tool_params.max_tokens;
+            }
+        } else if (msg.type === 'reflection') {
+            titleText = 'claude \u00b7 reflection';
+        } else if (msg.type === 'error') {
+            titleText = 'error';
+        }
+
+        var box = buildBox(cssClass, titleText, metaText, timeText);
+        box.contentEl.textContent = msg.content;
+        return box.el;
+    }
+
+    function isNearBottom() {
+        return body.scrollHeight - body.scrollTop - body.clientHeight < 80;
+    }
+
+    function scrollToBottom() {
+        body.scrollTop = body.scrollHeight;
+        hidePill();
+    }
+
+    function hidePill() {
+        newMsgPill.style.display = 'none';
+    }
+
+    function showPill() {
+        newMsgPill.style.display = 'flex';
+    }
+
+    function maybeScrollToBottom() {
+        if (isNearBottom()) {
+            scrollToBottom();
+        } else {
+            showPill();
+        }
+    }
+
+    function ensureConnected() {
+        if (!connected) {
+            connected = true;
+            fallback.style.display = 'none';
+        }
+    }
+
+    // Click pill to scroll down
+    newMsgPill.addEventListener('click', function() {
+        scrollToBottom();
+    });
+
+    // Hide pill when user manually scrolls to bottom
+    body.addEventListener('scroll', function() {
+        if (isNearBottom()) hidePill();
+    });
+
+    function handleStreamStart(msg) {
+        ensureConnected();
+        var cssClass = msg.stream_type || '';
+        var titleText = '';
+        var metaText = '';
+        var timeText = msg.timestamp ? formatTime(msg.timestamp) : '';
+
+        if (msg.stream_type === 'response') {
+            titleText = 'talkie-1930';
+            if (msg.tool_params) {
+                metaText = 't=' + msg.tool_params.temperature + ' max=' + msg.tool_params.max_tokens;
+            }
+        } else if (msg.stream_type === 'reflection') {
+            titleText = 'claude \u00b7 reflection';
+        } else if (msg.stream_type === 'prompt') {
+            titleText = 'claude \u00b7 prompt';
+            if (msg.tool_params) {
+                metaText = 't=' + msg.tool_params.temperature + ' max=' + msg.tool_params.max_tokens;
+            }
+        }
+
+        var box = buildBox(cssClass, titleText, metaText, timeText);
+        streamingBoxes[msg.seq] = box;
+        body.appendChild(box.el);
+        maybeScrollToBottom();
+    }
+
+    function handleStreamDelta(msg) {
+        var box = streamingBoxes[msg.seq];
+        if (!box) {
+            // Joined mid-stream (missed stream_start) — create the box on the fly
+            ensureConnected();
+            var cssClass = msg.stream_type || 'response';
+            var titleText = cssClass === 'response' ? 'talkie-1930' : cssClass === 'prompt' ? 'claude \u00b7 prompt' : 'claude \u00b7 reflection';
+            box = buildBox(cssClass, titleText, '', '');
+            streamingBoxes[msg.seq] = box;
+            body.appendChild(box.el);
+        }
+        box.contentEl.textContent += msg.token;
+        maybeScrollToBottom();
+    }
+
+    function handleCompleteMsg(msg) {
+        ensureConnected();
+        if (msg.seq && streamingBoxes[msg.seq]) {
+            // Streaming box already exists — finalize it
+            delete streamingBoxes[msg.seq];
+        } else {
+            // Check scroll position BEFORE appending — the new element's
+            // height would push us past the 80px threshold otherwise
+            var wasNearBottom = isNearBottom();
+            body.appendChild(createMsgEl(msg));
+            if (wasNearBottom) {
+                scrollToBottom();
+            } else {
+                showPill();
+            }
+        }
+    }
+
+    var historyLoaded = false;
+    var sseBuffer = [];
+
+    function handleSSEMessage(msg) {
+        if (!historyLoaded) {
+            sseBuffer.push(msg);
+            return;
+        }
+        if (msg.type === 'stream_start') {
+            handleStreamStart(msg);
+        } else if (msg.type === 'stream_delta') {
+            handleStreamDelta(msg);
+        } else {
+            handleCompleteMsg(msg);
+        }
+    }
+
+    function flushSSEBuffer() {
+        historyLoaded = true;
+        sseBuffer.forEach(handleSSEMessage);
+        sseBuffer = [];
+    }
+
+    // Load history
+    fetch(API_BASE + '/messages')
+        .then(function(res) { return res.json(); })
+        .then(function(messages) {
+            fallback.style.display = 'none';
+            connected = true;
+            messages.forEach(function(msg) {
+                body.appendChild(createMsgEl(msg));
+            });
+            scrollToBottom();
+            flushSSEBuffer();
+        })
+        .catch(function() {
+            // history fetch failed, stream may still connect
+            flushSSEBuffer();
+        });
+
+    // SSE stream
+    var evtSource;
+    function connect() {
+        evtSource = new EventSource(API_BASE + '/stream');
+
+        evtSource.onopen = function() {
+            dot.classList.add('connected');
+            status.textContent = 'Claude chats with talkie, a 13B language model from 1930';
+        };
+
+        evtSource.onmessage = function(e) {
+            try {
+                var msg = JSON.parse(e.data);
+                handleSSEMessage(msg);
+            } catch(err) {}
+        };
+
+        evtSource.onerror = function() {
+            dot.classList.remove('connected');
+            if (evtSource.readyState === EventSource.CLOSED) {
+                status.textContent = 'Reconnecting...';
+                setTimeout(connect, 5000 + Math.random() * 5000);
+            }
+        };
+    }
+
+    if (typeof EventSource !== 'undefined') {
+        connect();
+    } else {
+        fallback.textContent = 'Live stream unavailable (browser does not support EventSource)';
+    }
+})();
+</script>
+-->
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+(function() {
+    var data = [
+        {s:1841, mean:1.0367, ci:0.067},
+        {s:1851, mean:1.0521, ci:0.0567},
+        {s:1861, mean:1.0346, ci:0.0535},
+        {s:1871, mean:1.1551, ci:0.0643},
+        {s:1881, mean:1.2389, ci:0.069},
+        {s:1891, mean:1.2246, ci:0.0568},
+        {s:1901, mean:1.2811, ci:0.0708},
+        {s:1911, mean:1.2167, ci:0.0579},
+        {s:1921, mean:1.2998, ci:0.0762},
+        {s:1931, mean:1.3438, ci:0.056},
+        {s:1941, mean:1.4013, ci:0.0415},
+        {s:1951, mean:1.5802, ci:0.0658},
+        {s:1961, mean:1.7234, ci:0.0528},
+        {s:1971, mean:1.7035, ci:0.0515},
+        {s:1981, mean:1.6359, ci:0.0455},
+        {s:1991, mean:1.6263, ci:0.0337},
+        {s:2001, mean:1.6993, ci:0.0253},
+        {s:2011, mean:1.6857, ci:0.07}
+    ];
+
+    var margin = {top: 24, right: 20, bottom: 56, left: 56};
+    var width = 680 - margin.left - margin.right;
+    var height = 340 - margin.top - margin.bottom;
+
+    var svg = d3.select('#forecast-chart')
+        .append('svg')
+        .attr('width', width + margin.left + margin.right)
+        .attr('height', height + margin.top + margin.bottom)
+        .attr('viewBox', '0 0 ' + (width + margin.left + margin.right) + ' ' + (height + margin.top + margin.bottom))
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var x = d3.scaleLinear().domain([1839, 2022]).range([0, width]);
+    var y = d3.scaleLinear().domain([0.8, 1.9]).range([height, 0]);
+
+    // Title
+    svg.append('text')
+        .attr('x', width / 2)
+        .attr('y', -8)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px')
+        .style('font-weight', '700')
+        .style('font-family', "Helvetica, Arial, sans-serif")
+        .style('letter-spacing', '0.02em')
+        .text('How surprising are New York Times \u201cOn This Day\u201d events to a model trained exclusively on pre-1931 text?');
+
+    // Grid lines
+    var yTicks = [0.8, 1.0, 1.2, 1.4, 1.6, 1.8];
+    svg.selectAll('.grid-y')
+        .data(yTicks)
+        .enter().append('line')
+        .attr('x1', 0).attr('x2', width)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0')
+        .attr('stroke-dasharray', '2,2');
+
+    // X axis
+    var xTickValues = [1841, 1881, 1921, 1961, 2001];
+    svg.append('g')
+        .attr('transform', 'translate(0,' + height + ')')
+        .call(d3.axisBottom(x)
+            .tickValues(xTickValues)
+            .tickFormat(function(d) { return d + '\u2013' + (d + 9); }))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '10px')
+        .style('letter-spacing', '0.02em')
+        .attr('text-anchor', 'end')
+        .attr('transform', 'rotate(-35)');
+
+    // Y axis
+    svg.append('g')
+        .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format('.1f')))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11px')
+        .style('letter-spacing', '0.02em');
+
+    // Y-axis label
+    svg.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -height / 2)
+        .attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Average surprisingness (bits per byte of text)');
+
+    // Boundary line at 1930.5
+    svg.append('line')
+        .attr('x1', x(1923.5)).attr('x2', x(1923.5))
+        .attr('y1', 0).attr('y2', height)
+        .attr('stroke', '#1a1a1a')
+        .attr('stroke-width', 1.5)
+        .attr('stroke-dasharray', '6,4')
+        .attr('opacity', 0.8);
+
+    // Boundary label
+    svg.append('text')
+        .attr('x', x(1923.5) - 6)
+        .attr('y', 12)
+        .attr('text-anchor', 'end')
+        .style('font-size', '10px')
+        .style('letter-spacing', '0.02em')
+        .text('talkie knowledge cutoff');
+
+    // Error bars
+    data.forEach(function(d) {
+        svg.append('line')
+            .attr('x1', x(d.s)).attr('x2', x(d.s))
+            .attr('y1', y(d.mean - d.ci)).attr('y2', y(d.mean + d.ci))
+            .attr('stroke', '#1a1a1a')
+            .attr('stroke-width', 1.2);
+        svg.append('line')
+            .attr('x1', x(d.s) - 3).attr('x2', x(d.s) + 3)
+            .attr('y1', y(d.mean + d.ci)).attr('y2', y(d.mean + d.ci))
+            .attr('stroke', '#1a1a1a')
+            .attr('stroke-width', 1.2);
+        svg.append('line')
+            .attr('x1', x(d.s) - 3).attr('x2', x(d.s) + 3)
+            .attr('y1', y(d.mean - d.ci)).attr('y2', y(d.mean - d.ci))
+            .attr('stroke', '#1a1a1a')
+            .attr('stroke-width', 1.2);
+    });
+
+    // Dots
+    data.forEach(function(d) {
+        svg.append('circle')
+            .attr('cx', x(d.s))
+            .attr('cy', y(d.mean))
+            .attr('r', 3)
+            .attr('fill', '#1a1a1a');
+    });
+
+    // CI note
+    svg.append('text')
+        .attr('x', width)
+        .attr('y', height - 6)
+        .attr('text-anchor', 'end')
+        .style('font-size', '9px')
+        .style('fill', '#999')
+        .style('letter-spacing', '0.02em')
+        .text('Error bars: 95% CI');
+})();
+</script>
+
+<script>
+(function() {
+    var totalWidth = 680;
+    var totalHeight = 330;
+    var chartWidth = 330;
+    var gap = 50;
+    var textX = chartWidth + gap;
+    var textWidth = totalWidth - textX;
+
+    var margin = {top: 10, right: 10, bottom: 55, left: 56};
+    var plotW = chartWidth - margin.left - margin.right;
+    var plotH = totalHeight - margin.top - margin.bottom;
+
+    var svg = d3.select('#ocr-chart')
+        .append('svg')
+        .attr('width', totalWidth)
+        .attr('height', totalHeight)
+        .attr('viewBox', '0 0 ' + totalWidth + ' ' + totalHeight)
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif");
+
+    // --- Left panel: bar chart ---
+    var g = svg.append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var data = [
+        {label: 'Raw\nOCR', value: 30, fill: '#1a1a1a', textFill: '#fff'},
+        {label: 'OCR + regex\ncleaning', value: 68, fill: '#888', textFill: '#fff'},
+        {label: 'Human\ntranscription', value: 100, fill: '#ccc', textFill: '#333'}
+    ];
+
+    var x = d3.scaleBand()
+        .domain(data.map(function(d) { return d.label; }))
+        .range([0, plotW])
+        .padding(0.35);
+
+    var y = d3.scaleLinear()
+        .domain([0, 100])
+        .range([plotH, 0]);
+
+    // Grid lines
+    g.selectAll('.grid-y')
+        .data(y.ticks(5))
+        .enter().append('line')
+        .attr('x1', 0).attr('x2', plotW)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0')
+        .attr('stroke-dasharray', '2,2');
+
+    // Bars
+    g.selectAll('.bar')
+        .data(data)
+        .enter().append('rect')
+        .attr('x', function(d) { return x(d.label); })
+        .attr('y', function(d) { return y(d.value); })
+        .attr('width', x.bandwidth())
+        .attr('height', function(d) { return plotH - y(d.value); })
+        .attr('fill', function(d) { return d.fill; })
+        .attr('stroke', function(d) { return d.fill; })
+        .attr('stroke-width', 0.5);
+
+    // Percentage labels on bars
+    g.selectAll('.bar-label')
+        .data(data)
+        .enter().append('text')
+        .attr('x', function(d) { return x(d.label) + x.bandwidth() / 2; })
+        .attr('y', function(d) { return y(d.value) + 18; })
+        .attr('text-anchor', 'middle')
+        .style('font-size', '13px')
+        .style('font-weight', 'normal')
+        .style('fill', function(d) { return d.textFill; })
+        .style('letter-spacing', '0.02em')
+        .text(function(d) { return d.value + '%'; });
+
+    // Y-axis
+    g.append('g')
+        .call(d3.axisLeft(y).ticks(5))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11px')
+        .style('letter-spacing', '0.02em');
+
+    // X-axis baseline only (no tick labels — we draw multi-line labels manually)
+    g.append('g')
+        .attr('transform', 'translate(0,' + plotH + ')')
+        .call(d3.axisBottom(x).tickSize(0).tickFormat(function() { return ''; }))
+        .select('.domain').attr('stroke', '#000');
+
+    // Multi-line x-axis labels
+    data.forEach(function(d) {
+        var lines = d.label.split('\n');
+        var cx = x(d.label) + x.bandwidth() / 2;
+        lines.forEach(function(line, i) {
+            g.append('text')
+                .attr('x', cx)
+                .attr('y', plotH + 16 + i * 14)
+                .attr('text-anchor', 'middle')
+                .style('font-family', "'Times New Roman', Times, serif")
+                .style('font-size', '11px')
+                .style('letter-spacing', '0.02em')
+                .text(line);
+        });
+    });
+
+    // Y-axis label (rotated)
+    g.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -plotH / 2)
+        .attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '11px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Average Learning Efficiency Across 63 Evals');
+
+    // --- Right panel: OCR text excerpt ---
+    var ocrTitle = '<span style="font-weight: 700; font-size: 10.5px; font-family: Helvetica, Arial, sans-serif; display: block; text-align: center;">How talkie sees <em>The Wonderful Wizard of Oz</em></span>';
+    var ocrBody = 'J)ecause  of  the  great  Lion,  of  which  they  were  much  afraid,\n' +
+        '^he  people  were  all  dressed  in  clothing  of  a  l^^ely  e^merald\n' +
+        '^reen   coloi^^^\'\'\'wore^peaked    hats    like    tho%^f  ,^0\n' +
+        'Munchkins.  C\n' +
+        '\n' +
+        '\'This  must  be  the  Land  of  Oz,"  said^Dor(|tliy,  ^!,and\n' +
+        'we._are^4ureLy.  getting  near  the  Emerald  Cit4"^\n' +
+        '~"^^""\'\'  answered  the  Scarecrow;  "everytliinff  is\n' +
+        'ere,  while  inthe  country  of  the  Mui\n' +
+        '^l^avorite  color.    But  the  people\n' +
+        'not  seem  to  be  as  friendly  as\n' +
+        'unchkins  andl\'m  afraid  we;,shall\n' +
+        'mable  to  finrd^^^SSlo  pa\'^\n';
+
+    svg.append('foreignObject')
+        .attr('x', textX)
+        .attr('y', 0)
+        .attr('width', textWidth)
+        .attr('height', totalHeight)
+        .append('xhtml:div')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11.5px')
+        .style('line-height', '1.45')
+        .style('color', '#1a1a1a')
+        .style('white-space', 'pre-wrap')
+        .style('letter-spacing', '0.02em')
+        .style('padding-top', '6px')
+        .html(ocrTitle + '\n' + ocrBody.replace(/&/g,'&amp;').replace(/</g,'&lt;'));
+})();
+</script>
+
+<script>
+(function() {
+    var xVals = [1.207e17, 7.303e17, 2.838e18, 8.612e18, 3.515e19, 7.136e19, 1.394e20, 4.340e20, 5.817e21, 2.116e22];
+
+    var panels = [
+        {
+            title: 'Language understanding',
+            series: [
+                {y: [0.2316, 0.2471, 0.2717, 0.2943, 0.3190, 0.3447, 0.3700, 0.4313, 0.5570, 0.5913], color: '#1a1a1a'},
+                {y: [0.2415, 0.2565, 0.3013, 0.3316, 0.3683, 0.4005, 0.4387, 0.4868, 0.5817, 0.6207], color: '#999'}
+            ]
+        },
+        {
+            title: 'Numeracy',
+            series: [
+                {y: [0.0961, 0.1789, 0.2029, 0.2198, 0.2300, 0.2627, 0.2671, 0.4440, 0.5579, 0.6202], color: '#1a1a1a'},
+                {y: [0.0863, 0.1559, 0.1721, 0.1899, 0.2167, 0.2493, 0.2647, 0.2691, 0.5266, 0.5722], color: '#999'}
+            ]
+        },
+        {
+            title: 'Knowledge',
+            series: [
+                {y: [0.2458, 0.2595, 0.2761, 0.2927, 0.3037, 0.3160, 0.3342, 0.3649, 0.4411, 0.4697], color: '#1a1a1a'},
+                {y: [0.2544, 0.2711, 0.2923, 0.3091, 0.3264, 0.3430, 0.3631, 0.4008, 0.5018, 0.5329], color: '#1a1a1a', dash: '5,3'},
+                {y: [0.2643, 0.2965, 0.3211, 0.3495, 0.3756, 0.4083, 0.4397, 0.4875, 0.5810, 0.6204], color: '#999'},
+                {y: [0.2587, 0.2929, 0.3189, 0.3485, 0.3706, 0.4040, 0.4329, 0.4863, 0.5790, 0.6169], color: '#999', dash: '5,3'}
+            ]
+        }
+    ];
+
+    var chartW = 220, gap = 10, totalWidth = 680;
+    var margin = {top: 26, right: 6, bottom: 64, left: 40};
+    var plotW = chartW - margin.left - margin.right;
+    var plotH = 190;
+    var totalHeight = margin.top + plotH + margin.bottom;
+
+    var svg = d3.select('#eval-charts')
+        .append('svg')
+        .attr('width', totalWidth)
+        .attr('height', totalHeight)
+        .attr('viewBox', '0 0 ' + totalWidth + ' ' + totalHeight)
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif");
+    svg.append('style').text('text { font-family: "Times New Roman", Times, serif; }');
+
+    var x = d3.scaleLog().domain([8e16, 3e22]).range([0, plotW]);
+    function logit(p) { return Math.log(p / (1 - p)); }
+    function zip(xs, ys) {
+        return xs.map(function(v, i) { return [v, ys[i]]; });
+    }
+
+    var xTicks = [1e17, 1e18, 1e19, 1e20, 1e21, 1e22];
+
+    panels.forEach(function(panel, pi) {
+        var yMin = (pi === 1) ? 0.05 : 0.15;
+        var yTicks = (pi === 1) ? [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] : [0.2, 0.3, 0.4, 0.5, 0.6];
+        var y = d3.scaleLinear().domain([logit(yMin), logit(0.7)]).range([plotH, 0]);
+        var lineGen = d3.line().x(function(d) { return x(d[0]); }).y(function(d) { return y(logit(d[1])); });
+
+        var gx = pi * (chartW + gap) + margin.left;
+        var g = svg.append('g').attr('transform', 'translate(' + gx + ',' + margin.top + ')');
+
+        // Title
+        g.append('text')
+            .attr('x', plotW / 2).attr('y', -10)
+            .attr('text-anchor', 'middle')
+            .style('font-size', '10.5px').style('font-weight', '700')
+            .style('font-family', 'Helvetica, Arial, sans-serif')
+            .style('letter-spacing', '0.02em')
+            .text(panel.title);
+
+        // Grid
+        g.selectAll('.grid').data(yTicks.map(logit)).enter().append('line')
+            .attr('x1', 0).attr('x2', plotW)
+            .attr('y1', function(d) { return y(d); })
+            .attr('y2', function(d) { return y(d); })
+            .attr('stroke', '#e0e0e0').attr('stroke-dasharray', '2,2');
+
+        // X axis
+        var xAxisG = g.append('g')
+            .attr('transform', 'translate(0,' + plotH + ')')
+            .call(d3.axisBottom(x).tickValues(xTicks).tickFormat(function() { return ''; }));
+        xAxisG.selectAll('.tick').each(function(d) {
+            var exp = Math.round(Math.log10(d));
+            var t = d3.select(this).append('text')
+                .attr('y', 15).attr('text-anchor', 'middle').attr('fill', 'currentColor')
+                .style('font-size', '9px').style('font-family', "'Times New Roman', Times, serif").style('letter-spacing', '0.02em');
+            t.append('tspan').text('10');
+            t.append('tspan').text(exp).attr('dy', '-0.5em').style('font-size', '7px');
+        });
+
+        // Y axis
+        g.append('g')
+            .call(d3.axisLeft(y)
+                .tickValues(yTicks.map(logit))
+                .tickFormat(function(d) { return d3.format('.1f')(1 / (1 + Math.exp(-d))); }))
+            .selectAll('text').style('font-size', '9px').style('font-family', "'Times New Roman', Times, serif").style('letter-spacing', '0.02em');
+
+        // Y label (first panel only)
+        if (pi === 0) {
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('x', -plotH / 2).attr('y', -30)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '10px').style('letter-spacing', '0.02em')
+                .text('Average accuracy');
+        }
+
+        // Series (lines + dots)
+        panel.series.forEach(function(s) {
+            var data = zip(xVals, s.y);
+            g.append('path').datum(data).attr('d', lineGen)
+                .attr('fill', 'none').attr('stroke', s.color)
+                .attr('stroke-width', 1.5)
+                .attr('stroke-dasharray', s.dash || null);
+            g.selectAll(null).data(data).enter().append('circle')
+                .attr('cx', function(d) { return x(d[0]); })
+                .attr('cy', function(d) { return y(logit(d[1])); })
+                .attr('r', 2).attr('fill', s.color);
+        });
+    });
+
+    // Shared x-axis label
+    svg.append('text')
+        .attr('x', totalWidth / 2)
+        .attr('y', margin.top + plotH + 38)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '11px').style('letter-spacing', '0.02em')
+        .text('Training FLOPs');
+
+    // Legend
+    var ly = margin.top + plotH + 54;
+    var lx = 136;
+    var items = [
+        {label: 'Vintage LM', color: '#1a1a1a', dash: null},
+        {label: 'Modern LM', color: '#999', dash: null}
+    ];
+    var styleItems = [
+        {label: 'Anachronism filtered', color: '#555', dash: '5,3'},
+        {label: 'Unfiltered', color: '#555', dash: null}
+    ];
+
+    // Color legend
+    var offsets = [0, 96];
+    items.forEach(function(item, i) {
+        var ix = lx + offsets[i];
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly).attr('y2', ly)
+            .attr('stroke', item.color).attr('stroke-width', 1.5)
+            .attr('stroke-dasharray', item.dash);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+
+    // Separator
+    var sepX = lx + 186;
+    svg.append('line')
+        .attr('x1', sepX).attr('x2', sepX)
+        .attr('y1', ly - 6).attr('y2', ly + 6)
+        .attr('stroke', '#ccc').attr('stroke-width', 1);
+
+    // Style legend
+    var styleOffsets = [200, 340];
+    styleItems.forEach(function(item, i) {
+        var ix = lx + styleOffsets[i];
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly).attr('y2', ly)
+            .attr('stroke', item.color).attr('stroke-width', 1.5)
+            .attr('stroke-dasharray', item.dash);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+})();
+</script>
+
+<script>
+(function() {
+    var xVals = [8.612e18, 3.515e19, 7.136e19, 1.394e20, 4.340e20, 5.817e21, 2.116e22];
+    var vintageY = [0.0, 0.006049, 0.008361, 0.004858, 0.014618, 0.010225, 0.032150];
+    var modernY = [0.002538, 0.005904, 0.007972, 0.025949, 0.029939, 0.051006, 0.109510];
+
+    var totalWidth = 680;
+    var totalHeight = 330;
+    var chartWidth = 330;
+    var gap = 20;
+    var textX = chartWidth + gap;
+    var textWidth = totalWidth - textX;
+
+    var margin = {top: 24, right: 10, bottom: 64, left: 56};
+    var plotW = chartWidth - margin.left - margin.right;
+    var plotH = totalHeight - margin.top - margin.bottom;
+
+    var svg = d3.select('#humaneval-chart')
+        .append('svg')
+        .attr('width', totalWidth)
+        .attr('height', totalHeight)
+        .attr('viewBox', '0 0 ' + totalWidth + ' ' + totalHeight)
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif");
+
+    // --- Left panel: line chart ---
+    var g = svg.append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var x = d3.scaleLog().domain([5e18, 3e22]).range([0, plotW]);
+    var y = d3.scaleLinear().domain([0, 0.25]).range([plotH, 0]);
+
+    // Title
+    g.append('text')
+        .attr('x', plotW / 2)
+        .attr('y', -8)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '10.5px')
+        .style('font-weight', '700')
+        .style('font-family', "Helvetica, Arial, sans-serif")
+        .style('letter-spacing', '0.02em')
+        .text('Can a vintage model learn from examples to code?');
+
+    // Grid lines
+    var yTicks = [0, 0.05, 0.1, 0.15, 0.2, 0.25];
+    g.selectAll('.grid-y')
+        .data(yTicks)
+        .enter().append('line')
+        .attr('x1', 0).attr('x2', plotW)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0')
+        .attr('stroke-dasharray', '2,2');
+
+    // X axis with superscript tick labels
+    var xTicks = [1e19, 1e20, 1e21, 1e22];
+    var xAxisG = g.append('g')
+        .attr('transform', 'translate(0,' + plotH + ')')
+        .call(d3.axisBottom(x).tickValues(xTicks).tickFormat(function() { return ''; }));
+    xAxisG.selectAll('.tick').each(function(d) {
+        var exp = Math.round(Math.log10(d));
+        var t = d3.select(this).append('text')
+            .attr('y', 15).attr('text-anchor', 'middle').attr('fill', 'currentColor')
+            .style('font-size', '9px').style('font-family', "'Times New Roman', Times, serif").style('letter-spacing', '0.02em');
+        t.append('tspan').text('10');
+        t.append('tspan').text(exp).attr('dy', '-0.5em').style('font-size', '7px');
+    });
+
+    // X-axis label
+    g.append('text')
+        .attr('x', plotW / 2)
+        .attr('y', plotH + 38)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '10px')
+        .style('letter-spacing', '0.02em')
+        .text('Training FLOPs');
+
+    // Y axis
+    g.append('g')
+        .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format('.2f')))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '9px')
+        .style('letter-spacing', '0.02em');
+
+    // Y-axis label
+    g.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -plotH / 2)
+        .attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '10px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('HumanEval pass@100');
+
+    // Line generator
+    var lineGen = d3.line()
+        .x(function(d) { return x(d[0]); })
+        .y(function(d) { return y(d[1]); });
+
+    // Vintage LM (black)
+    var vintageData = xVals.map(function(v, i) { return [v, vintageY[i]]; });
+    g.append('path').datum(vintageData).attr('d', lineGen)
+        .attr('fill', 'none').attr('stroke', '#1a1a1a').attr('stroke-width', 1.5);
+    g.selectAll(null).data(vintageData).enter().append('circle')
+        .attr('cx', function(d) { return x(d[0]); })
+        .attr('cy', function(d) { return y(d[1]); })
+        .attr('r', 2.5).attr('fill', '#1a1a1a');
+
+    // Modern LM (gray)
+    var modernData = xVals.map(function(v, i) { return [v, modernY[i]]; });
+    g.append('path').datum(modernData).attr('d', lineGen)
+        .attr('fill', 'none').attr('stroke', '#999').attr('stroke-width', 1.5);
+    g.selectAll(null).data(modernData).enter().append('circle')
+        .attr('cx', function(d) { return x(d[0]); })
+        .attr('cy', function(d) { return y(d[1]); })
+        .attr('r', 2.5).attr('fill', '#999');
+
+    // Legend
+    var ly = plotH + 54;
+    var lx = plotW / 2 - 74;
+    var items = [
+        {label: 'Vintage LM', color: '#1a1a1a'},
+        {label: 'Modern LM', color: '#999'}
+    ];
+    var offsets = [0, 86];
+    items.forEach(function(item, i) {
+        var ix = lx + offsets[i];
+        g.append('line')
+            .attr('x1', ix).attr('x2', ix + 14)
+            .attr('y1', ly).attr('y2', ly)
+            .attr('stroke', item.color).attr('stroke-width', 1.5);
+        g.append('text')
+            .attr('x', ix + 18).attr('y', ly).attr('dy', '0.35em')
+            .style('font-size', '8px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+
+    // --- Right panel: HumanEval example conversation ---
+    var promptCode = 'def encode_shift(s: str):\n' +
+        '    """\n' +
+        '    returns encoded string by shifting\n' +
+        '    every character by 5 in the alphabet.\n' +
+        '    """\n' +
+        '    return "".join([chr(((ord(ch)\n' +
+        '        + 5 - ord("a")) % 26)\n' +
+        '        + ord("a")) for ch in s])\n' +
+        '\n' +
+        'def decode_shift(s: str):\n' +
+        '    """\n' +
+        '    takes as input string encoded with\n' +
+        '    encode_shift function. Returns\n' +
+        '    decoded string.\n' +
+        '    """';
+
+    var responseCode = '    return "".join([chr(((ord(ch)\n' +
+        '        - 5 - ord("a")) % 26)\n' +
+        '        + ord("a")) for ch in s])';
+
+    // Align right panel top with chart title, bottom with legend
+    var panelTop = margin.top - 16;   // chart title baseline is at margin.top-8; shift up for ascenders
+    var panelBottom = margin.top + plotH + 58;
+    var panelHeight = panelBottom - panelTop;
+
+    var html = '<div xmlns="http://www.w3.org/1999/xhtml" style="font-family: \'Times New Roman\', Times, serif; font-size: 10.5px; line-height: 1.4; letter-spacing: 0.02em; display: flex; flex-direction: column; height: ' + panelHeight + 'px;">' +
+        '<div style="margin-bottom: 6px; font-size: 10.5px; font-weight: 700; font-family: Helvetica, Arial, sans-serif; text-align: center;">Example: HumanEval decode_shift</div>' +
+        '<div style="border: 1px solid #ccc; flex: 1; display: flex; flex-direction: column;">' +
+            '<div style="background: #fff; border-left: 2px solid #1a1a1a; border-bottom: 1px solid #ddd; padding: 8px 10px; flex: 1;">' +
+                '<div style="font-family: Helvetica, Arial, sans-serif; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; font-size: 8px; margin-bottom: 4px;">Prompt</div>' +
+                '<pre style="margin: 0; font-family: \'Courier New\', Courier, monospace; font-size: 9px; line-height: 1.35; white-space: pre-wrap; color: #333;">' + promptCode + '</pre>' +
+            '</div>' +
+            '<div style="background: #1a1a1a; color: #f0f0f0; padding: 8px 10px;">' +
+                '<div style="font-family: Helvetica, Arial, sans-serif; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; font-size: 8px; margin-bottom: 4px; color: #f0f0f0;">talkie-1930</div>' +
+                '<pre style="margin: 0; font-family: \'Courier New\', Courier, monospace; font-size: 9px; line-height: 1.35; white-space: pre-wrap; color: #f0f0f0;">' + responseCode + '</pre>' +
+            '</div>' +
+        '</div>' +
+    '</div>';
+
+    svg.append('foreignObject')
+        .attr('x', textX)
+        .attr('y', panelTop)
+        .attr('width', textWidth)
+        .attr('height', panelHeight)
+        .append('xhtml:div')
+        .html(html);
+})();
+</script>
+
+<!--
+<script>
+(function() {
+    var allData = [
+        {"decade":1841,"era":"modern","layers":4,"mean":3.9667},
+        {"decade":1851,"era":"modern","layers":4,"mean":4.1141},
+        {"decade":1861,"era":"modern","layers":4,"mean":4.126},
+        {"decade":1871,"era":"modern","layers":4,"mean":4.1135},
+        {"decade":1881,"era":"modern","layers":4,"mean":4.0322},
+        {"decade":1891,"era":"modern","layers":4,"mean":4.0848},
+        {"decade":1901,"era":"modern","layers":4,"mean":3.9813},
+        {"decade":1911,"era":"modern","layers":4,"mean":4.0245},
+        {"decade":1921,"era":"modern","layers":4,"mean":4.1335},
+        {"decade":1931,"era":"modern","layers":4,"mean":4.1914},
+        {"decade":1941,"era":"modern","layers":4,"mean":4.1752},
+        {"decade":1951,"era":"modern","layers":4,"mean":4.2332},
+        {"decade":1961,"era":"modern","layers":4,"mean":4.0872},
+        {"decade":1971,"era":"modern","layers":4,"mean":4.1291},
+        {"decade":1981,"era":"modern","layers":4,"mean":4.1424},
+        {"decade":1991,"era":"modern","layers":4,"mean":4.0548},
+        {"decade":2001,"era":"modern","layers":4,"mean":4.0052},
+        {"decade":2011,"era":"modern","layers":4,"mean":3.9007},
+        {"decade":1841,"era":"modern","layers":6,"mean":3.6852},
+        {"decade":1851,"era":"modern","layers":6,"mean":3.7527},
+        {"decade":1861,"era":"modern","layers":6,"mean":3.7279},
+        {"decade":1871,"era":"modern","layers":6,"mean":3.7736},
+        {"decade":1881,"era":"modern","layers":6,"mean":3.7222},
+        {"decade":1891,"era":"modern","layers":6,"mean":3.7739},
+        {"decade":1901,"era":"modern","layers":6,"mean":3.7006},
+        {"decade":1911,"era":"modern","layers":6,"mean":3.6822},
+        {"decade":1921,"era":"modern","layers":6,"mean":3.7607},
+        {"decade":1931,"era":"modern","layers":6,"mean":3.8044},
+        {"decade":1941,"era":"modern","layers":6,"mean":3.8106},
+        {"decade":1951,"era":"modern","layers":6,"mean":3.7857},
+        {"decade":1961,"era":"modern","layers":6,"mean":3.7263},
+        {"decade":1971,"era":"modern","layers":6,"mean":3.74},
+        {"decade":1981,"era":"modern","layers":6,"mean":3.7307},
+        {"decade":1991,"era":"modern","layers":6,"mean":3.6468},
+        {"decade":2001,"era":"modern","layers":6,"mean":3.5674},
+        {"decade":2011,"era":"modern","layers":6,"mean":3.4883},
+        {"decade":1841,"era":"modern","layers":8,"mean":3.5958},
+        {"decade":1851,"era":"modern","layers":8,"mean":3.5602},
+        {"decade":1861,"era":"modern","layers":8,"mean":3.575},
+        {"decade":1871,"era":"modern","layers":8,"mean":3.5931},
+        {"decade":1881,"era":"modern","layers":8,"mean":3.6047},
+        {"decade":1891,"era":"modern","layers":8,"mean":3.6314},
+        {"decade":1901,"era":"modern","layers":8,"mean":3.5631},
+        {"decade":1911,"era":"modern","layers":8,"mean":3.5367},
+        {"decade":1921,"era":"modern","layers":8,"mean":3.605},
+        {"decade":1931,"era":"modern","layers":8,"mean":3.6517},
+        {"decade":1941,"era":"modern","layers":8,"mean":3.6531},
+        {"decade":1951,"era":"modern","layers":8,"mean":3.6387},
+        {"decade":1961,"era":"modern","layers":8,"mean":3.5388},
+        {"decade":1971,"era":"modern","layers":8,"mean":3.5435},
+        {"decade":1981,"era":"modern","layers":8,"mean":3.5479},
+        {"decade":1991,"era":"modern","layers":8,"mean":3.4466},
+        {"decade":2001,"era":"modern","layers":8,"mean":3.3653},
+        {"decade":2011,"era":"modern","layers":8,"mean":3.2299},
+        {"decade":1841,"era":"modern","layers":10,"mean":3.4261},
+        {"decade":1851,"era":"modern","layers":10,"mean":3.402},
+        {"decade":1861,"era":"modern","layers":10,"mean":3.3926},
+        {"decade":1871,"era":"modern","layers":10,"mean":3.4371},
+        {"decade":1881,"era":"modern","layers":10,"mean":3.4473},
+        {"decade":1891,"era":"modern","layers":10,"mean":3.4874},
+        {"decade":1901,"era":"modern","layers":10,"mean":3.4277},
+        {"decade":1911,"era":"modern","layers":10,"mean":3.3418},
+        {"decade":1921,"era":"modern","layers":10,"mean":3.4162},
+        {"decade":1931,"era":"modern","layers":10,"mean":3.4688},
+        {"decade":1941,"era":"modern","layers":10,"mean":3.4778},
+        {"decade":1951,"era":"modern","layers":10,"mean":3.4519},
+        {"decade":1961,"era":"modern","layers":10,"mean":3.3332},
+        {"decade":1971,"era":"modern","layers":10,"mean":3.3572},
+        {"decade":1981,"era":"modern","layers":10,"mean":3.347},
+        {"decade":1991,"era":"modern","layers":10,"mean":3.2616},
+        {"decade":2001,"era":"modern","layers":10,"mean":3.1671},
+        {"decade":2011,"era":"modern","layers":10,"mean":3.0382},
+        {"decade":1841,"era":"modern","layers":12,"mean":3.3011},
+        {"decade":1851,"era":"modern","layers":12,"mean":3.242},
+        {"decade":1861,"era":"modern","layers":12,"mean":3.2303},
+        {"decade":1871,"era":"modern","layers":12,"mean":3.2677},
+        {"decade":1881,"era":"modern","layers":12,"mean":3.3073},
+        {"decade":1891,"era":"modern","layers":12,"mean":3.3174},
+        {"decade":1901,"era":"modern","layers":12,"mean":3.2836},
+        {"decade":1911,"era":"modern","layers":12,"mean":3.2253},
+        {"decade":1921,"era":"modern","layers":12,"mean":3.2808},
+        {"decade":1931,"era":"modern","layers":12,"mean":3.3484},
+        {"decade":1941,"era":"modern","layers":12,"mean":3.3471},
+        {"decade":1951,"era":"modern","layers":12,"mean":3.3178},
+        {"decade":1961,"era":"modern","layers":12,"mean":3.189},
+        {"decade":1971,"era":"modern","layers":12,"mean":3.223},
+        {"decade":1981,"era":"modern","layers":12,"mean":3.2123},
+        {"decade":1991,"era":"modern","layers":12,"mean":3.1343},
+        {"decade":2001,"era":"modern","layers":12,"mean":3.026},
+        {"decade":2011,"era":"modern","layers":12,"mean":2.8722},
+        {"decade":1841,"era":"modern","layers":14,"mean":3.2499},
+        {"decade":1851,"era":"modern","layers":14,"mean":3.1844},
+        {"decade":1861,"era":"modern","layers":14,"mean":3.1567},
+        {"decade":1871,"era":"modern","layers":14,"mean":3.1992},
+        {"decade":1881,"era":"modern","layers":14,"mean":3.2034},
+        {"decade":1891,"era":"modern","layers":14,"mean":3.2458},
+        {"decade":1901,"era":"modern","layers":14,"mean":3.2026},
+        {"decade":1911,"era":"modern","layers":14,"mean":3.1241},
+        {"decade":1921,"era":"modern","layers":14,"mean":3.1958},
+        {"decade":1931,"era":"modern","layers":14,"mean":3.2336},
+        {"decade":1941,"era":"modern","layers":14,"mean":3.2479},
+        {"decade":1951,"era":"modern","layers":14,"mean":3.1966},
+        {"decade":1961,"era":"modern","layers":14,"mean":3.0839},
+        {"decade":1971,"era":"modern","layers":14,"mean":3.1128},
+        {"decade":1981,"era":"modern","layers":14,"mean":3.0935},
+        {"decade":1991,"era":"modern","layers":14,"mean":3.0221},
+        {"decade":2001,"era":"modern","layers":14,"mean":2.9157},
+        {"decade":2011,"era":"modern","layers":14,"mean":2.7683},
+        {"decade":1841,"era":"modern","layers":16,"mean":3.1366},
+        {"decade":1851,"era":"modern","layers":16,"mean":3.0806},
+        {"decade":1861,"era":"modern","layers":16,"mean":3.0811},
+        {"decade":1871,"era":"modern","layers":16,"mean":3.0848},
+        {"decade":1881,"era":"modern","layers":16,"mean":3.1328},
+        {"decade":1891,"era":"modern","layers":16,"mean":3.1521},
+        {"decade":1901,"era":"modern","layers":16,"mean":3.1194},
+        {"decade":1911,"era":"modern","layers":16,"mean":3.0283},
+        {"decade":1921,"era":"modern","layers":16,"mean":3.0925},
+        {"decade":1931,"era":"modern","layers":16,"mean":3.1409},
+        {"decade":1941,"era":"modern","layers":16,"mean":3.1634},
+        {"decade":1951,"era":"modern","layers":16,"mean":3.1049},
+        {"decade":1961,"era":"modern","layers":16,"mean":2.9824},
+        {"decade":1971,"era":"modern","layers":16,"mean":3.0097},
+        {"decade":1981,"era":"modern","layers":16,"mean":3.004},
+        {"decade":1991,"era":"modern","layers":16,"mean":2.9272},
+        {"decade":2001,"era":"modern","layers":16,"mean":2.8102},
+        {"decade":2011,"era":"modern","layers":16,"mean":2.6577},
+        {"decade":1841,"era":"modern","layers":32,"mean":2.7452},
+        {"decade":1851,"era":"modern","layers":32,"mean":2.6775},
+        {"decade":1861,"era":"modern","layers":32,"mean":2.6471},
+        {"decade":1871,"era":"modern","layers":32,"mean":2.6022},
+        {"decade":1881,"era":"modern","layers":32,"mean":2.7077},
+        {"decade":1891,"era":"modern","layers":32,"mean":2.7006},
+        {"decade":1901,"era":"modern","layers":32,"mean":2.7195},
+        {"decade":1911,"era":"modern","layers":32,"mean":2.618},
+        {"decade":1921,"era":"modern","layers":32,"mean":2.6297},
+        {"decade":1931,"era":"modern","layers":32,"mean":2.7531},
+        {"decade":1941,"era":"modern","layers":32,"mean":2.766},
+        {"decade":1951,"era":"modern","layers":32,"mean":2.6933},
+        {"decade":1961,"era":"modern","layers":32,"mean":2.5444},
+        {"decade":1971,"era":"modern","layers":32,"mean":2.5547},
+        {"decade":1981,"era":"modern","layers":32,"mean":2.5433},
+        {"decade":1991,"era":"modern","layers":32,"mean":2.527},
+        {"decade":2001,"era":"modern","layers":32,"mean":2.3852},
+        {"decade":2011,"era":"modern","layers":32,"mean":2.25},
+        {"decade":1841,"era":"modern","layers":40,"mean":2.6215},
+        {"decade":1851,"era":"modern","layers":40,"mean":2.5346},
+        {"decade":1861,"era":"modern","layers":40,"mean":2.55},
+        {"decade":1871,"era":"modern","layers":40,"mean":2.5083},
+        {"decade":1881,"era":"modern","layers":40,"mean":2.5627},
+        {"decade":1891,"era":"modern","layers":40,"mean":2.5772},
+        {"decade":1901,"era":"modern","layers":40,"mean":2.5609},
+        {"decade":1911,"era":"modern","layers":40,"mean":2.507},
+        {"decade":1921,"era":"modern","layers":40,"mean":2.495},
+        {"decade":1931,"era":"modern","layers":40,"mean":2.6285},
+        {"decade":1941,"era":"modern","layers":40,"mean":2.6554},
+        {"decade":1951,"era":"modern","layers":40,"mean":2.6021},
+        {"decade":1961,"era":"modern","layers":40,"mean":2.4169},
+        {"decade":1971,"era":"modern","layers":40,"mean":2.4321},
+        {"decade":1981,"era":"modern","layers":40,"mean":2.418},
+        {"decade":1991,"era":"modern","layers":40,"mean":2.3984},
+        {"decade":2001,"era":"modern","layers":40,"mean":2.2673},
+        {"decade":2011,"era":"modern","layers":40,"mean":2.1334},
+        {"decade":1841,"era":"vintage","layers":4,"mean":4.6819},
+        {"decade":1851,"era":"vintage","layers":4,"mean":4.9217},
+        {"decade":1861,"era":"vintage","layers":4,"mean":4.8074},
+        {"decade":1871,"era":"vintage","layers":4,"mean":5.0174},
+        {"decade":1881,"era":"vintage","layers":4,"mean":5.0793},
+        {"decade":1891,"era":"vintage","layers":4,"mean":5.1844},
+        {"decade":1901,"era":"vintage","layers":4,"mean":5.1913},
+        {"decade":1911,"era":"vintage","layers":4,"mean":5.2537},
+        {"decade":1921,"era":"vintage","layers":4,"mean":5.5916},
+        {"decade":1931,"era":"vintage","layers":4,"mean":5.8285},
+        {"decade":1941,"era":"vintage","layers":4,"mean":6.0844},
+        {"decade":1951,"era":"vintage","layers":4,"mean":6.1478},
+        {"decade":1961,"era":"vintage","layers":4,"mean":6.3194},
+        {"decade":1971,"era":"vintage","layers":4,"mean":6.3837},
+        {"decade":1981,"era":"vintage","layers":4,"mean":6.3821},
+        {"decade":1991,"era":"vintage","layers":4,"mean":6.3685},
+        {"decade":2001,"era":"vintage","layers":4,"mean":6.5248},
+        {"decade":2011,"era":"vintage","layers":4,"mean":6.5618},
+        {"decade":1841,"era":"vintage","layers":6,"mean":4.8385},
+        {"decade":1851,"era":"vintage","layers":6,"mean":4.9421},
+        {"decade":1861,"era":"vintage","layers":6,"mean":4.9557},
+        {"decade":1871,"era":"vintage","layers":6,"mean":5.1328},
+        {"decade":1881,"era":"vintage","layers":6,"mean":5.2013},
+        {"decade":1891,"era":"vintage","layers":6,"mean":5.2532},
+        {"decade":1901,"era":"vintage","layers":6,"mean":5.2944},
+        {"decade":1911,"era":"vintage","layers":6,"mean":5.3537},
+        {"decade":1921,"era":"vintage","layers":6,"mean":5.6601},
+        {"decade":1931,"era":"vintage","layers":6,"mean":5.8806},
+        {"decade":1941,"era":"vintage","layers":6,"mean":6.0706},
+        {"decade":1951,"era":"vintage","layers":6,"mean":6.1313},
+        {"decade":1961,"era":"vintage","layers":6,"mean":6.355},
+        {"decade":1971,"era":"vintage","layers":6,"mean":6.3564},
+        {"decade":1981,"era":"vintage","layers":6,"mean":6.3244},
+        {"decade":1991,"era":"vintage","layers":6,"mean":6.2837},
+        {"decade":2001,"era":"vintage","layers":6,"mean":6.4493},
+        {"decade":2011,"era":"vintage","layers":6,"mean":6.5025},
+        {"decade":1841,"era":"vintage","layers":8,"mean":4.4599},
+        {"decade":1851,"era":"vintage","layers":8,"mean":4.5766},
+        {"decade":1861,"era":"vintage","layers":8,"mean":4.4273},
+        {"decade":1871,"era":"vintage","layers":8,"mean":4.7576},
+        {"decade":1881,"era":"vintage","layers":8,"mean":4.754},
+        {"decade":1891,"era":"vintage","layers":8,"mean":4.8966},
+        {"decade":1901,"era":"vintage","layers":8,"mean":4.9397},
+        {"decade":1911,"era":"vintage","layers":8,"mean":4.9395},
+        {"decade":1921,"era":"vintage","layers":8,"mean":5.2578},
+        {"decade":1931,"era":"vintage","layers":8,"mean":5.4777},
+        {"decade":1941,"era":"vintage","layers":8,"mean":5.6985},
+        {"decade":1951,"era":"vintage","layers":8,"mean":5.8292},
+        {"decade":1961,"era":"vintage","layers":8,"mean":6.0272},
+        {"decade":1971,"era":"vintage","layers":8,"mean":6.0531},
+        {"decade":1981,"era":"vintage","layers":8,"mean":6.0232},
+        {"decade":1991,"era":"vintage","layers":8,"mean":6.0515},
+        {"decade":2001,"era":"vintage","layers":8,"mean":6.1932},
+        {"decade":2011,"era":"vintage","layers":8,"mean":6.2103},
+        {"decade":1841,"era":"vintage","layers":10,"mean":4.3599},
+        {"decade":1851,"era":"vintage","layers":10,"mean":4.4124},
+        {"decade":1861,"era":"vintage","layers":10,"mean":4.1738},
+        {"decade":1871,"era":"vintage","layers":10,"mean":4.4007},
+        {"decade":1881,"era":"vintage","layers":10,"mean":4.6393},
+        {"decade":1891,"era":"vintage","layers":10,"mean":4.6917},
+        {"decade":1901,"era":"vintage","layers":10,"mean":4.7546},
+        {"decade":1911,"era":"vintage","layers":10,"mean":4.7853},
+        {"decade":1921,"era":"vintage","layers":10,"mean":5.0797},
+        {"decade":1931,"era":"vintage","layers":10,"mean":5.3133},
+        {"decade":1941,"era":"vintage","layers":10,"mean":5.5915},
+        {"decade":1951,"era":"vintage","layers":10,"mean":5.7086},
+        {"decade":1961,"era":"vintage","layers":10,"mean":5.9591},
+        {"decade":1971,"era":"vintage","layers":10,"mean":5.9706},
+        {"decade":1981,"era":"vintage","layers":10,"mean":5.8928},
+        {"decade":1991,"era":"vintage","layers":10,"mean":5.9213},
+        {"decade":2001,"era":"vintage","layers":10,"mean":6.0422},
+        {"decade":2011,"era":"vintage","layers":10,"mean":6.0257},
+        {"decade":1841,"era":"vintage","layers":12,"mean":3.7871},
+        {"decade":1851,"era":"vintage","layers":12,"mean":3.9542},
+        {"decade":1861,"era":"vintage","layers":12,"mean":3.8175},
+        {"decade":1871,"era":"vintage","layers":12,"mean":4.1314},
+        {"decade":1881,"era":"vintage","layers":12,"mean":4.1829},
+        {"decade":1891,"era":"vintage","layers":12,"mean":4.2527},
+        {"decade":1901,"era":"vintage","layers":12,"mean":4.2712},
+        {"decade":1911,"era":"vintage","layers":12,"mean":4.2948},
+        {"decade":1921,"era":"vintage","layers":12,"mean":4.5583},
+        {"decade":1931,"era":"vintage","layers":12,"mean":4.8272},
+        {"decade":1941,"era":"vintage","layers":12,"mean":5.0759},
+        {"decade":1951,"era":"vintage","layers":12,"mean":5.2077},
+        {"decade":1961,"era":"vintage","layers":12,"mean":5.4739},
+        {"decade":1971,"era":"vintage","layers":12,"mean":5.5007},
+        {"decade":1981,"era":"vintage","layers":12,"mean":5.4643},
+        {"decade":1991,"era":"vintage","layers":12,"mean":5.4664},
+        {"decade":2001,"era":"vintage","layers":12,"mean":5.6584},
+        {"decade":2011,"era":"vintage","layers":12,"mean":5.7095},
+        {"decade":1841,"era":"vintage","layers":14,"mean":3.7049},
+        {"decade":1851,"era":"vintage","layers":14,"mean":3.8882},
+        {"decade":1861,"era":"vintage","layers":14,"mean":3.8447},
+        {"decade":1871,"era":"vintage","layers":14,"mean":4.0197},
+        {"decade":1881,"era":"vintage","layers":14,"mean":4.0847},
+        {"decade":1891,"era":"vintage","layers":14,"mean":4.1733},
+        {"decade":1901,"era":"vintage","layers":14,"mean":4.1871},
+        {"decade":1911,"era":"vintage","layers":14,"mean":4.2744},
+        {"decade":1921,"era":"vintage","layers":14,"mean":4.5118},
+        {"decade":1931,"era":"vintage","layers":14,"mean":4.8102},
+        {"decade":1941,"era":"vintage","layers":14,"mean":5.0614},
+        {"decade":1951,"era":"vintage","layers":14,"mean":5.2123},
+        {"decade":1961,"era":"vintage","layers":14,"mean":5.4599},
+        {"decade":1971,"era":"vintage","layers":14,"mean":5.5032},
+        {"decade":1981,"era":"vintage","layers":14,"mean":5.433},
+        {"decade":1991,"era":"vintage","layers":14,"mean":5.4667},
+        {"decade":2001,"era":"vintage","layers":14,"mean":5.6398},
+        {"decade":2011,"era":"vintage","layers":14,"mean":5.6751},
+        {"decade":1841,"era":"vintage","layers":16,"mean":3.912},
+        {"decade":1851,"era":"vintage","layers":16,"mean":3.9763},
+        {"decade":1861,"era":"vintage","layers":16,"mean":4.0147},
+        {"decade":1871,"era":"vintage","layers":16,"mean":4.0616},
+        {"decade":1881,"era":"vintage","layers":16,"mean":4.2381},
+        {"decade":1891,"era":"vintage","layers":16,"mean":4.2713},
+        {"decade":1901,"era":"vintage","layers":16,"mean":4.3573},
+        {"decade":1911,"era":"vintage","layers":16,"mean":4.3338},
+        {"decade":1921,"era":"vintage","layers":16,"mean":4.5864},
+        {"decade":1931,"era":"vintage","layers":16,"mean":4.8986},
+        {"decade":1941,"era":"vintage","layers":16,"mean":5.1294},
+        {"decade":1951,"era":"vintage","layers":16,"mean":5.3508},
+        {"decade":1961,"era":"vintage","layers":16,"mean":5.6217},
+        {"decade":1971,"era":"vintage","layers":16,"mean":5.6461},
+        {"decade":1981,"era":"vintage","layers":16,"mean":5.5018},
+        {"decade":1991,"era":"vintage","layers":16,"mean":5.5653},
+        {"decade":2001,"era":"vintage","layers":16,"mean":5.7168},
+        {"decade":2011,"era":"vintage","layers":16,"mean":5.7014},
+        {"decade":1841,"era":"vintage","layers":32,"mean":3.3499},
+        {"decade":1851,"era":"vintage","layers":32,"mean":3.4234},
+        {"decade":1861,"era":"vintage","layers":32,"mean":3.4296},
+        {"decade":1871,"era":"vintage","layers":32,"mean":3.5061},
+        {"decade":1881,"era":"vintage","layers":32,"mean":3.6999},
+        {"decade":1891,"era":"vintage","layers":32,"mean":3.7817},
+        {"decade":1901,"era":"vintage","layers":32,"mean":3.7862},
+        {"decade":1911,"era":"vintage","layers":32,"mean":3.8906},
+        {"decade":1921,"era":"vintage","layers":32,"mean":4.0098},
+        {"decade":1931,"era":"vintage","layers":32,"mean":4.3916},
+        {"decade":1941,"era":"vintage","layers":32,"mean":4.6382},
+        {"decade":1951,"era":"vintage","layers":32,"mean":4.9177},
+        {"decade":1961,"era":"vintage","layers":32,"mean":5.236},
+        {"decade":1971,"era":"vintage","layers":32,"mean":5.2341},
+        {"decade":1981,"era":"vintage","layers":32,"mean":5.0894},
+        {"decade":1991,"era":"vintage","layers":32,"mean":5.1486},
+        {"decade":2001,"era":"vintage","layers":32,"mean":5.3363},
+        {"decade":2011,"era":"vintage","layers":32,"mean":5.3435},
+        {"decade":1841,"era":"vintage","layers":40,"mean":3.4316},
+        {"decade":1851,"era":"vintage","layers":40,"mean":3.4282},
+        {"decade":1861,"era":"vintage","layers":40,"mean":3.4707},
+        {"decade":1871,"era":"vintage","layers":40,"mean":3.6004},
+        {"decade":1881,"era":"vintage","layers":40,"mean":3.7609},
+        {"decade":1891,"era":"vintage","layers":40,"mean":3.7078},
+        {"decade":1901,"era":"vintage","layers":40,"mean":3.8556},
+        {"decade":1911,"era":"vintage","layers":40,"mean":3.862},
+        {"decade":1921,"era":"vintage","layers":40,"mean":3.9673},
+        {"decade":1931,"era":"vintage","layers":40,"mean":4.3073},
+        {"decade":1941,"era":"vintage","layers":40,"mean":4.608},
+        {"decade":1951,"era":"vintage","layers":40,"mean":4.8391},
+        {"decade":1961,"era":"vintage","layers":40,"mean":5.2103},
+        {"decade":1971,"era":"vintage","layers":40,"mean":5.2015},
+        {"decade":1981,"era":"vintage","layers":40,"mean":5.0366},
+        {"decade":1991,"era":"vintage","layers":40,"mean":5.0994},
+        {"decade":2001,"era":"vintage","layers":40,"mean":5.2505},
+        {"decade":2011,"era":"vintage","layers":40,"mean":5.2845}
+    ];
+
+    // Group by era+layers
+    var layerValues = [4, 6, 8, 10, 12, 14, 16, 32, 40];
+    var opacityScale = d3.scaleLinear().domain([0, layerValues.length - 1]).range([0.15, 1.0]);
+
+    var series = [];
+    ['modern', 'vintage'].forEach(function(era) {
+        layerValues.forEach(function(l, li) {
+            var pts = allData.filter(function(d) { return d.era === era && d.layers === l; });
+            series.push({ era: era, layers: l, opacity: opacityScale(li), points: pts });
+        });
+    });
+
+    var margin = {top: 24, right: 20, bottom: 56, left: 56};
+    var width = 680 - margin.left - margin.right;
+    var height = 380 - margin.top - margin.bottom;
+
+    var svg = d3.select('#scaling-forecast-chart')
+        .append('svg')
+        .attr('width', width + margin.left + margin.right)
+        .attr('height', height + margin.top + margin.bottom)
+        .attr('viewBox', '0 0 ' + (width + margin.left + margin.right) + ' ' + (height + margin.top + margin.bottom))
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var x = d3.scaleLinear().domain([1839, 2022]).range([0, width]);
+    var y = d3.scaleLinear().domain([2.0, 7.0]).range([height, 0]);
+
+    // Title
+    svg.append('text')
+        .attr('x', width / 2).attr('y', -8)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px').style('font-style', 'italic')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('NYT headline surprisingness across model sizes');
+
+    // Grid
+    var yTicks = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    svg.selectAll('.grid-y').data(yTicks).enter().append('line')
+        .attr('x1', 0).attr('x2', width)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0').attr('stroke-dasharray', '2,2');
+
+    // X axis
+    var xTickValues = [1841, 1881, 1921, 1961, 2001];
+    svg.append('g')
+        .attr('transform', 'translate(0,' + height + ')')
+        .call(d3.axisBottom(x).tickValues(xTickValues)
+            .tickFormat(function(d) { return d + '\u2013' + (d + 9); }))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '10px').style('letter-spacing', '0.02em')
+        .attr('text-anchor', 'end').attr('transform', 'rotate(-35)');
+
+    // Y axis
+    svg.append('g')
+        .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format('.1f')))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11px').style('letter-spacing', '0.02em');
+
+    // Y label
+    svg.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -height / 2).attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Average surprisingness');
+
+    // Boundary line
+    svg.append('line')
+        .attr('x1', x(1923.5)).attr('x2', x(1923.5))
+        .attr('y1', 0).attr('y2', height)
+        .attr('stroke', '#1a1a1a').attr('stroke-width', 1.5)
+        .attr('stroke-dasharray', '6,4').attr('opacity', 0.8);
+
+    svg.append('text')
+        .attr('x', x(1923.5) - 6).attr('y', 12)
+        .attr('text-anchor', 'end')
+        .style('font-size', '10px').style('letter-spacing', '0.02em')
+        .text('talkie knowledge cutoff');
+
+    // Line generator
+    var lineGen = d3.line()
+        .x(function(d) { return x(d.decade); })
+        .y(function(d) { return y(d.mean); });
+
+    // Draw lines
+    series.forEach(function(s) {
+        var color = s.era === 'vintage' ? '#2ca02c' : '#1f77b4';
+        svg.append('path')
+            .datum(s.points)
+            .attr('d', lineGen)
+            .attr('fill', 'none')
+            .attr('stroke', color)
+            .attr('stroke-width', 1.5)
+            .attr('opacity', s.opacity);
+    });
+
+    // Legend
+    var legendY = height - 6;
+    var legendItems = [
+        {label: 'Vintage (pre-1931)', color: '#2ca02c'},
+        {label: 'Modern (FineWeb)', color: '#1f77b4'}
+    ];
+    legendItems.forEach(function(item, i) {
+        var lx = width - 180 + i * 110;
+        svg.append('line')
+            .attr('x1', lx).attr('x2', lx + 16)
+            .attr('y1', legendY).attr('y2', legendY)
+            .attr('stroke', item.color).attr('stroke-width', 2);
+        svg.append('text')
+            .attr('x', lx + 20).attr('y', legendY).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+
+    // Opacity note
+    svg.append('text')
+        .attr('x', width).attr('y', height - 20)
+        .attr('text-anchor', 'end')
+        .style('font-size', '9px').style('fill', '#999').style('letter-spacing', '0.02em')
+        .text('Higher opacity = larger model (4L \u2192 40L)');
+})();
+</script>
+
+<script>
+(function() {
+    var prePostData = [
+        {"era":"modern","layers":4,"pre":4.0637,"post":4.0854},
+        {"era":"modern","layers":6,"pre":3.7271,"post":3.6779},
+        {"era":"modern","layers":8,"pre":3.5821,"post":3.4884},
+        {"era":"modern","layers":10,"pre":3.4132,"post":3.2963},
+        {"era":"modern","layers":12,"pre":3.269,"post":3.16},
+        {"era":"modern","layers":14,"pre":3.1877,"post":3.0493},
+        {"era":"modern","layers":16,"pre":3.0951,"post":2.9512},
+        {"era":"modern","layers":32,"pre":2.6661,"post":2.5282},
+        {"era":"modern","layers":40,"pre":2.5415,"post":2.4084},
+        {"era":"vintage","layers":4,"pre":5.1279,"post":6.3468},
+        {"era":"vintage","layers":6,"pre":5.2292,"post":6.3057},
+        {"era":"vintage","layers":8,"pre":4.8191,"post":6.0134},
+        {"era":"vintage","layers":10,"pre":4.6326,"post":5.8875},
+        {"era":"vintage","layers":12,"pre":4.1779,"post":5.4455},
+        {"era":"vintage","layers":14,"pre":4.1246,"post":5.4326},
+        {"era":"vintage","layers":16,"pre":4.2394,"post":5.53},
+        {"era":"vintage","layers":32,"pre":3.7059,"post":5.1172},
+        {"era":"vintage","layers":40,"pre":3.7183,"post":5.0591}
+    ];
+
+    var margin = {top: 24, right: 20, bottom: 48, left: 56};
+    var width = 680 - margin.left - margin.right;
+    var height = 340 - margin.top - margin.bottom;
+
+    var svg = d3.select('#scaling-pre-post-chart')
+        .append('svg')
+        .attr('width', width + margin.left + margin.right)
+        .attr('height', height + margin.top + margin.bottom)
+        .attr('viewBox', '0 0 ' + (width + margin.left + margin.right) + ' ' + (height + margin.top + margin.bottom))
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var layerValues = [4, 6, 8, 10, 12, 14, 16, 32, 40];
+    var x = d3.scalePoint().domain(layerValues).range([0, width]).padding(0.3);
+    var y = d3.scaleLinear().domain([2.0, 7.0]).range([height, 0]);
+
+    // Title
+    svg.append('text')
+        .attr('x', width / 2).attr('y', -8)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px').style('font-style', 'italic')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Surprisingness vs. model size: before and after the knowledge cutoff');
+
+    // Grid
+    var yTicks = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    svg.selectAll('.grid-y').data(yTicks).enter().append('line')
+        .attr('x1', 0).attr('x2', width)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0').attr('stroke-dasharray', '2,2');
+
+    // X axis
+    svg.append('g')
+        .attr('transform', 'translate(0,' + height + ')')
+        .call(d3.axisBottom(x).tickFormat(function(d) { return d + 'L'; }))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '10px').style('letter-spacing', '0.02em');
+
+    // X label
+    svg.append('text')
+        .attr('x', width / 2).attr('y', height + 38)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '11px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Model depth (layers)');
+
+    // Y axis
+    svg.append('g')
+        .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format('.1f')))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11px').style('letter-spacing', '0.02em');
+
+    // Y label
+    svg.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -height / 2).attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Average surprisingness');
+
+    // Line generators
+    var linePre = d3.line()
+        .x(function(d) { return x(d.layers); })
+        .y(function(d) { return y(d.pre); });
+    var linePost = d3.line()
+        .x(function(d) { return x(d.layers); })
+        .y(function(d) { return y(d.post); });
+
+    // Draw series
+    var eras = [
+        {name: 'vintage', color: '#2ca02c'},
+        {name: 'modern', color: '#1f77b4'}
+    ];
+
+    eras.forEach(function(e) {
+        var pts = prePostData.filter(function(d) { return d.era === e.name; });
+
+        // Pre-cutoff (solid)
+        svg.append('path').datum(pts).attr('d', linePre)
+            .attr('fill', 'none').attr('stroke', e.color)
+            .attr('stroke-width', 2);
+        svg.selectAll(null).data(pts).enter().append('circle')
+            .attr('cx', function(d) { return x(d.layers); })
+            .attr('cy', function(d) { return y(d.pre); })
+            .attr('r', 3).attr('fill', e.color);
+
+        // Post-cutoff (dashed)
+        svg.append('path').datum(pts).attr('d', linePost)
+            .attr('fill', 'none').attr('stroke', e.color)
+            .attr('stroke-width', 2).attr('stroke-dasharray', '6,3');
+        svg.selectAll(null).data(pts).enter().append('circle')
+            .attr('cx', function(d) { return x(d.layers); })
+            .attr('cy', function(d) { return y(d.post); })
+            .attr('r', 3).attr('fill', 'none')
+            .attr('stroke', e.color).attr('stroke-width', 1.5);
+    });
+
+    // Legend
+    var ly = 14;
+    var lx = width - 240;
+
+    // Color legend
+    var colorItems = [
+        {label: 'Vintage (pre-1931)', color: '#2ca02c'},
+        {label: 'Modern (FineWeb)', color: '#1f77b4'}
+    ];
+    colorItems.forEach(function(item, i) {
+        var ix = lx + i * 120;
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly).attr('y2', ly)
+            .attr('stroke', item.color).attr('stroke-width', 2);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+
+    // Style legend
+    var ly2 = ly + 16;
+    var styleItems = [
+        {label: 'Pre-cutoff (\u22641930)', dash: null},
+        {label: 'Post-cutoff (1931+)', dash: '6,3'}
+    ];
+    styleItems.forEach(function(item, i) {
+        var ix = lx + i * 120;
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly2).attr('y2', ly2)
+            .attr('stroke', '#555').attr('stroke-width', 1.5)
+            .attr('stroke-dasharray', item.dash);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly2).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+})();
+</script>
+
+<script>
+(function() {
+    var indexedData = [
+        {"era":"modern","layers":4,"pre":1.0,"post":1.0},
+        {"era":"modern","layers":6,"pre":0.9172,"post":0.9003},
+        {"era":"modern","layers":8,"pre":0.8815,"post":0.8539},
+        {"era":"modern","layers":10,"pre":0.8399,"post":0.8068},
+        {"era":"modern","layers":12,"pre":0.8044,"post":0.7735},
+        {"era":"modern","layers":14,"pre":0.7844,"post":0.7464},
+        {"era":"modern","layers":16,"pre":0.7616,"post":0.7224},
+        {"era":"modern","layers":32,"pre":0.6561,"post":0.6188},
+        {"era":"modern","layers":40,"pre":0.6254,"post":0.5895},
+        {"era":"vintage","layers":4,"pre":1.0,"post":1.0},
+        {"era":"vintage","layers":6,"pre":1.0198,"post":0.9935},
+        {"era":"vintage","layers":8,"pre":0.9398,"post":0.9475},
+        {"era":"vintage","layers":10,"pre":0.9034,"post":0.9276},
+        {"era":"vintage","layers":12,"pre":0.8147,"post":0.858},
+        {"era":"vintage","layers":14,"pre":0.8043,"post":0.856},
+        {"era":"vintage","layers":16,"pre":0.8267,"post":0.8713},
+        {"era":"vintage","layers":32,"pre":0.7227,"post":0.8063},
+        {"era":"vintage","layers":40,"pre":0.7251,"post":0.7971}
+    ];
+
+    var margin = {top: 24, right: 20, bottom: 48, left: 56};
+    var width = 680 - margin.left - margin.right;
+    var height = 340 - margin.top - margin.bottom;
+
+    var svg = d3.select('#scaling-indexed-chart')
+        .append('svg')
+        .attr('width', width + margin.left + margin.right)
+        .attr('height', height + margin.top + margin.bottom)
+        .attr('viewBox', '0 0 ' + (width + margin.left + margin.right) + ' ' + (height + margin.top + margin.bottom))
+        .style('width', '100%')
+        .style('height', 'auto')
+        .style('overflow', 'visible')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .append('g')
+        .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+
+    var layerValues = [4, 6, 8, 10, 12, 14, 16, 32, 40];
+    var x = d3.scalePoint().domain(layerValues).range([0, width]).padding(0.3);
+    var y = d3.scaleLinear().domain([0.5, 1.1]).range([height, 0]);
+
+    // Title
+    svg.append('text')
+        .attr('x', width / 2).attr('y', -8)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px').style('font-style', 'italic')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Relative surprisingness vs. model size (indexed to 4L)');
+
+    // Grid
+    var yTicks = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1];
+    svg.selectAll('.grid-y').data(yTicks).enter().append('line')
+        .attr('x1', 0).attr('x2', width)
+        .attr('y1', function(d) { return y(d); })
+        .attr('y2', function(d) { return y(d); })
+        .attr('stroke', '#e0e0e0').attr('stroke-dasharray', '2,2');
+
+    // Reference line at y=1.0
+    svg.append('line')
+        .attr('x1', 0).attr('x2', width)
+        .attr('y1', y(1.0)).attr('y2', y(1.0))
+        .attr('stroke', '#999').attr('stroke-width', 1)
+        .attr('stroke-dasharray', '4,2');
+
+    // X axis
+    svg.append('g')
+        .attr('transform', 'translate(0,' + height + ')')
+        .call(d3.axisBottom(x).tickFormat(function(d) { return d + 'L'; }))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '10px').style('letter-spacing', '0.02em');
+
+    // X label
+    svg.append('text')
+        .attr('x', width / 2).attr('y', height + 38)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '11px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Model depth (layers)');
+
+    // Y axis
+    svg.append('g')
+        .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format('.1f')))
+        .selectAll('text')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('font-size', '11px').style('letter-spacing', '0.02em');
+
+    // Y label
+    svg.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('x', -height / 2).attr('y', -42)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '12px')
+        .style('font-family', "'Times New Roman', Times, serif")
+        .style('letter-spacing', '0.02em')
+        .text('Relative surprisingness (indexed to 4L = 1.0)');
+
+    // Line generators
+    var linePre = d3.line()
+        .x(function(d) { return x(d.layers); })
+        .y(function(d) { return y(d.pre); });
+    var linePost = d3.line()
+        .x(function(d) { return x(d.layers); })
+        .y(function(d) { return y(d.post); });
+
+    // Draw series
+    var eras = [
+        {name: 'vintage', color: '#2ca02c'},
+        {name: 'modern', color: '#1f77b4'}
+    ];
+
+    eras.forEach(function(e) {
+        var pts = indexedData.filter(function(d) { return d.era === e.name; });
+
+        // Pre-cutoff (solid)
+        svg.append('path').datum(pts).attr('d', linePre)
+            .attr('fill', 'none').attr('stroke', e.color)
+            .attr('stroke-width', 2);
+        svg.selectAll(null).data(pts).enter().append('circle')
+            .attr('cx', function(d) { return x(d.layers); })
+            .attr('cy', function(d) { return y(d.pre); })
+            .attr('r', 3).attr('fill', e.color);
+
+        // Post-cutoff (dashed)
+        svg.append('path').datum(pts).attr('d', linePost)
+            .attr('fill', 'none').attr('stroke', e.color)
+            .attr('stroke-width', 2).attr('stroke-dasharray', '6,3');
+        svg.selectAll(null).data(pts).enter().append('circle')
+            .attr('cx', function(d) { return x(d.layers); })
+            .attr('cy', function(d) { return y(d.post); })
+            .attr('r', 3).attr('fill', 'none')
+            .attr('stroke', e.color).attr('stroke-width', 1.5);
+    });
+
+    // Legend
+    var ly = 14;
+    var lx = width - 240;
+
+    // Color legend
+    var colorItems = [
+        {label: 'Vintage (pre-1931)', color: '#2ca02c'},
+        {label: 'Modern (FineWeb)', color: '#1f77b4'}
+    ];
+    colorItems.forEach(function(item, i) {
+        var ix = lx + i * 120;
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly).attr('y2', ly)
+            .attr('stroke', item.color).attr('stroke-width', 2);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+
+    // Style legend
+    var ly2 = ly + 16;
+    var styleItems = [
+        {label: 'Pre-cutoff (\u22641930)', dash: null},
+        {label: 'Post-cutoff (1931+)', dash: '6,3'}
+    ];
+    styleItems.forEach(function(item, i) {
+        var ix = lx + i * 120;
+        svg.append('line')
+            .attr('x1', ix).attr('x2', ix + 16)
+            .attr('y1', ly2).attr('y2', ly2)
+            .attr('stroke', '#555').attr('stroke-width', 1.5)
+            .attr('stroke-dasharray', item.dash);
+        svg.append('text')
+            .attr('x', ix + 20).attr('y', ly2).attr('dy', '0.35em')
+            .style('font-size', '9px').style('letter-spacing', '0.02em')
+            .text(item.label);
+    });
+})();
+</script>
+-->
+</body>
+</html>

@@ -1,0 +1,27 @@
+[submodule "vendor/talkie"]
+	path = vendor/talkie
+	url = https://github.com/talkie-lm/talkie.git
+[submodule "vendor/common-pile"]
+	path = vendor/common-pile
+	url = https://github.com/r-three/common-pile.git
+[submodule "vendor/institutional-books-pipeline"]
+	path = vendor/institutional-books-pipeline
+	url = https://github.com/institutional/institutional-books-pipeline.git
+[submodule "vendor/institutional-newspapers-pipeline"]
+	path = vendor/institutional-newspapers-pipeline
+	url = https://github.com/institutional/institutional-newspapers-pipeline.git
+[submodule "vendor/human-eval"]
+	path = vendor/human-eval
+	url = https://github.com/openai/human-eval.git
+[submodule "vendor/datatrove"]
+	path = vendor/datatrove
+	url = https://github.com/huggingface/datatrove.git
+[submodule "vendor/history-llms"]
+	path = vendor/history-llms
+	url = https://github.com/DGoettlich/history-llms.git
+[submodule "vendor/mr.chatterbox"]
+	path = vendor/mr.chatterbox
+	url = https://github.com/tripv/mr.chatterbox.git
+[submodule "vendor/gpt1900"]
+	path = vendor/gpt1900
+	url = https://github.com/michaelhla/gpt1900.git
