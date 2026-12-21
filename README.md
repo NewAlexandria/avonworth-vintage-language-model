@@ -14,6 +14,8 @@ The special collection itself is not in this repository yet. The method for that
 | [`docs/avonworth-vintage-lm-method.md`](docs/avonworth-vintage-lm-method.md) | Method for producing a vintage model from the society collection |
 | [`docs/poc-kron1939-model-card.md`](docs/poc-kron1939-model-card.md) | Claim, sources, and limits for the Kron 1939 physics POC |
 | [`scripts/setup_kron1939_poc.sh`](scripts/setup_kron1939_poc.sh) | Setup script for the first from-scratch physics POC |
+| [`docs/stage2-vintage-chat-design.md`](docs/stage2-vintage-chat-design.md) | Design and model card draft for Stage 2 LoRA adaptation and vintage chat |
+| [`scripts/setup_stage2_vintage_chat.sh`](scripts/setup_stage2_vintage_chat.sh) | Setup script for Stage 2 `Mr.Chatterbox` Apple Silicon LoRA CPT + conversational SFT |
 | [`vendor/`](vendor/) | Git submodules for Talkie, data pipelines, evaluation, and sibling vintage-LM projects |
 
 Model weights and multi-terabyte corpora are not vendored. Hugging Face and dataset URLs are listed in [`papers/README.md`](papers/README.md).
@@ -59,6 +61,26 @@ bash data/poc-kron1939/train_command.sh
 ```
 
 See [`docs/poc-kron1939-model-card.md`](docs/poc-kron1939-model-card.md) for the cutoff, corpus limits, and rights notes.
+
+## Stage 2: Period-agnostic vintage adaptation and chat
+
+Stage 2 starts from a cutoff-legal 1899 base (`tventurella/Mr.Chatterbox-1.2B`, or `345M` for fast smoke runs) and adapts it on Apple Silicon (`mlx-lm` LoRA) in two phases:
+
+1. **Domain Continued Pretraining (CPT)** on prose-filtered target texts from any chosen cutoff era (e.g., 1939 Kron, a 1950s voice, or the Avonworth Historical Society collection).
+2. **Vintage Conversational SFT** combining a cutoff-filtered slice of `tventurella/Mr.Chatterbox-SFT` with verbatim sentence-bounded prose Q&A pairs mined from the target corpus, trained with assistant-only loss masking.
+
+```bash
+bash scripts/setup_stage2_vintage_chat.sh \
+  --input-dir data/poc-kron1939/cleaned \
+  --cutoff-year 1939 \
+  --domain-name kron1939 \
+  --model-size 1.2B
+bash data/stage2-vintage-chat/kron1939-1.2B/run_phase1_cpt.sh
+bash data/stage2-vintage-chat/kron1939-1.2B/run_phase2_sft.sh
+bash data/stage2-vintage-chat/kron1939-1.2B/run_eval.sh
+```
+
+See [`docs/stage2-vintage-chat-design.md`](docs/stage2-vintage-chat-design.md) for base-model selection, vocabulary coverage auditing, license notes, and retargeting instructions.
 
 ## License notes
 
